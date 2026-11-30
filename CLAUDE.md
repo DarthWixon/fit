@@ -106,12 +106,26 @@ plus `garmin_workout_id` after a push and `scheduled_date` after a `--schedule`.
 `train/plan.json` holds **only what cannot be derived**:
 
 ```python
-{"spec": {"start_date": "2026-11-04", "end_date": "2027-01-31",
-          "days_per_week": [5, 6], "targets": {}},   # the normalised description
- "created": "2026-11-03",
- "volume": {"start_scale": 0.6, "why": "..."},       # pinned at import
- "pushed": [{"date": "2026-11-05", "sport": "cycle", "workout_id": 1,
-             "schedule_id": 2, "workout_name": "...", "params": {...}}]}
+{
+    "spec": {
+        "start_date": "2026-11-04",
+        "end_date": "2027-01-31",
+        "days_per_week": [5, 6],
+        "targets": {},
+    },  # the normalised description
+    "created": "2026-11-03",
+    "volume": {"start_scale": 0.6, "why": "..."},  # pinned at import
+    "pushed": [
+        {
+            "date": "2026-11-05",
+            "sport": "cycle",
+            "workout_id": 1,
+            "schedule_id": 2,
+            "workout_name": "...",
+            "params": {...},
+        }
+    ],
+}
 ```
 
 The schedule itself is re-expanded by `training.expand_plan` on every command.
@@ -407,13 +421,15 @@ next invocation; nothing is cached.
 
 ```python
 DEFAULTS = {
-    "sports": [],                 # empty = all types
-    "pbs_window_months": 0,       # 0 = all-time
-    "history_count": 5,           # dashboard history rows
-    "dashboard_weeks": 12,        # sparkline weeks (0 = all)
-    "max_heart_rate": 0,          # bpm, 0 = unset
+    "sports": [],  # empty = all types
+    "pbs_window_months": 0,  # 0 = all-time
+    "history_count": 5,  # dashboard history rows
+    "dashboard_weeks": 12,  # sparkline weeks (0 = all)
+    "max_heart_rate": 0,  # bpm, 0 = unset
     "train_sync_window_days": 14,
-    "show_sparkline": True, "show_pbs": True, "show_sports_summary": True,
+    "show_sparkline": True,
+    "show_pbs": True,
+    "show_sports_summary": True,
     "show_calendar": True,
 }
 ```
