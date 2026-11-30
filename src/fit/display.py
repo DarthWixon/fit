@@ -69,24 +69,26 @@ def render_sparkline(data: list[float], label: str, partial_last: bool = False) 
     console.print(f"[cyan]{label}[/cyan]: {spark}  ({lo:.1f}–{hi:.1f})")
 
 
-def _format_effort(activity: dict) -> str:
-    """Tonnage for a gym session, avg power for a ride that has it, else pace —
-    whatever says how hard the session was in that sport's own terms."""
+def _format_volume(activity: dict) -> str:
+    """How much was done, in the sport's own unit: tonnage for a gym session,
+    distance for anything that covers ground."""
     if activity.get("type") == "strength":
         tonnage = compute.total_weight_lifted(activity)
         return f"{tonnage:,.0f}kg" if tonnage else "—"
+    if activity.get("type") in compute.NO_DISTANCE_TYPES:
+        return "—"
+    distance_km = activity.get("distance_km", 0) or 0
+    return f"{distance_km:.2f}km"
+
+
+def _format_effort(activity: dict) -> str:
+    """Avg power for a ride that has it, else pace or speed; "—" for a sport
+    with no such thing."""
     if activity.get("type") == "cycle" and activity.get("avg_power") is not None:
         return f"{round(activity['avg_power'])}W avg"
     distance_km = activity.get("distance_km", 0) or 0
     duration_seconds = activity.get("duration_seconds", 0) or 0
     return compute.calc_pace(distance_km, duration_seconds, activity.get("type", ""))
-
-
-def _format_distance(activity: dict) -> str:
-    if activity.get("type") in compute.NO_DISTANCE_TYPES:
-        return "—"
-    distance_km = activity.get("distance_km", 0) or 0
-    return f"{distance_km:.2f}km"
 
 
 def _format_hr_zones(activity: dict) -> Text | str:
@@ -116,9 +118,10 @@ def render_history_table(activities: list[dict], n: int) -> None:
     table = Table(title=f"Last {n} Activities")
     table.add_column("Date")
     table.add_column("Type")
-    table.add_column("Distance", justify="right")
+    # "Volume", not "Distance": tonnage for strength.
+    table.add_column("Volume", justify="right")
     table.add_column("Duration", justify="right")
-    # "Effort", not "Pace": pace, power or tonnage, per sport.
+    # "Effort", not "Pace": power for a ride that records it.
     table.add_column("Effort", justify="right")
     table.add_column("HR Zones", justify="left")
 
@@ -127,7 +130,7 @@ def render_history_table(activities: list[dict], n: int) -> None:
         table.add_row(
             activity.get("date", ""),
             activity.get("type", ""),
-            _format_distance(activity),
+            _format_volume(activity),
             _format_duration(duration_seconds),
             _format_effort(activity),
             _format_hr_zones(activity),
