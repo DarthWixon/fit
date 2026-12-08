@@ -251,7 +251,13 @@ def _garmin_exercise_name(entry: dict) -> str:
 def import_fit(path: str, max_heart_rate: int = 0) -> dict:
     from fitparse import FitFile
 
-    fit_file = FitFile(path)
+    # Parsed eagerly so a corrupt file fails here, naming itself: fitparse's
+    # own errors (ValueErrors) don't say which file, and a folder has many.
+    try:
+        fit_file = FitFile(path)
+        fit_file.parse()
+    except ValueError as exc:
+        raise ValueError(f"{path} is not a readable FIT file ({exc})") from exc
 
     fields = next(_fit_messages(fit_file, "session"), None)
     if fields is None:

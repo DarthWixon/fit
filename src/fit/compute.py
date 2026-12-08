@@ -39,6 +39,10 @@ SPLIT_DISTANCES_KM = {
     "canoe": [(1.0, "1k"), (5.0, "5k")],
 }
 
+# Every type an import can produce (importers' sport maps fold everything
+# into these), so a filter naming anything else is a typo.
+ACTIVITY_TYPES = {"run", "cycle", "walk", "hike", "swim", "squash", "canoe", "strength"}
+
 # distance_km is present but never meaningful: squash reports ~0.07km of
 # accelerometer noise, strength reports 0.0. Checked by calc_pace and
 # _longest_distance_pb so neither fabricates a figure from it.
@@ -169,9 +173,21 @@ def _config_value(raw_value: str, default: object) -> object:
             return False
         raise ValueError(raw_value)
     if isinstance(default, list):
-        return [v.strip() for v in raw_value.split(",") if v.strip()]
+        # The only list key is `sports`; an unknown type would filter
+        # everything out without saying why.
+        values = [v.strip() for v in raw_value.split(",") if v.strip()]
+        if any(v not in ACTIVITY_TYPES for v in values):
+            raise ValueError(raw_value)
+        return values
     if isinstance(default, int):
-        return int(raw_value) if raw_value else default
+        if not raw_value:
+            return default
+        # Every int key is a count, a window or a bpm: negative is a typo, and
+        # history_count = -3 once sliced to all but the last three.
+        value = int(raw_value)
+        if value < 0:
+            raise ValueError(raw_value)
+        return value
     return raw_value
 
 

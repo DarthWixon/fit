@@ -219,7 +219,10 @@ def parse_distance_km(text: str) -> int:
 
 
 def _positive_int(text: str) -> int:
-    value = int(str(text).strip())
+    try:
+        value = int(str(text).strip())
+    except ValueError as exc:
+        raise ValueError(f"'{text}' is not a whole number") from exc
     if value <= 0:
         raise ValueError("must be greater than zero")
     return value

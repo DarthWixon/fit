@@ -122,6 +122,13 @@ def dashboard(
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=1) from None
 
+    if sport is not None and sport not in compute.ACTIVITY_TYPES:
+        typer.echo(
+            f"Unknown sport {sport!r}: expected one of "
+            f"{', '.join(sorted(compute.ACTIVITY_TYPES))}",
+            err=True,
+        )
+        raise typer.Exit(code=1)
     sports = [sport] if sport is not None else (config["sports"] or None)
     display.render_dashboard(
         window["activities"],
@@ -216,18 +223,27 @@ def import_activity(path: str) -> None:
     storage.ensure_data_dir()
     max_hr = _read_config()["max_heart_rate"]
     source = Path(path)
-
-    if source.is_dir():
-        new_activities = importers.import_directory(str(source), max_hr)
-    elif source.suffix.lower() == ".fit":
-        new_activities = [importers.import_fit(str(source), max_hr)]
-    else:
+    if not source.exists():
+        typer.echo(f"No such file or folder: {path}", err=True)
+        raise typer.Exit(code=1)
+    if not source.is_dir() and source.suffix.lower() != ".fit":
         typer.echo(
             f"Unsupported file type: {source.suffix or path} — fit imports Garmin "
             ".fit files, or a folder of them",
             err=True,
         )
         raise typer.Exit(code=1)
+
+    try:
+        if source.is_dir():
+            new_activities = importers.import_directory(str(source), max_hr)
+        else:
+            new_activities = [importers.import_fit(str(source), max_hr)]
+    except ValueError as exc:
+        # Nothing is written: one bad file in a folder stops the batch, so
+        # moving it aside and re-running imports the rest in one go.
+        typer.echo(f"Import failed: {exc}. Nothing was imported.", err=True)
+        raise typer.Exit(code=1) from None
 
     _import_and_report(new_activities)
 
@@ -574,7 +590,7 @@ def train_import(
         # re-measuring it weekly would rewrite session sizes as you train.
         plan = training.expand_plan(spec, activities, today)
     except (ValueError, OSError) as exc:
-        typer.echo(str(exc), err=True)
+        typer.echo(f"Can't import {path}: {exc}", err=True)
         raise typer.Exit(code=1) from None
 
     stored = {
