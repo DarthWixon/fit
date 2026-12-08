@@ -831,6 +831,16 @@ def sync_window(sessions: list[dict], today: date, window_days: int) -> list[dic
     ]
 
 
+def pushed_in_window(sessions: list[dict], today: date, window_days: int) -> int:
+    """Sessions in sync_window's range that are already on the calendar: the
+    "already scheduled" count. The window, not the whole ledger, which also
+    holds every past session."""
+    end = (today + timedelta(days=window_days)).isoformat()
+    return sum(
+        1 for s in sessions if s.get("pushed") and today.isoformat() <= s["date"] <= end
+    )
+
+
 def followed_other_session(rides: list[dict], pushed: list[dict]) -> list[dict]:
     """Activities that followed a pushed workout scheduled for another day.
 

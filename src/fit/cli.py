@@ -620,7 +620,7 @@ def _sync(days: int, yes: bool, dry_run: bool) -> list[str]:
     window_days = days or _read_config()["train_sync_window_days"]
     today = date_cls.today()
     due = training.sync_window(plan["sessions"], today, window_days)
-    already = len(stored["pushed"])
+    already = training.pushed_in_window(plan["sessions"], today, window_days)
     if not due:
         display.render_training_synced(
             {
