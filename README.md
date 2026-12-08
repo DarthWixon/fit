@@ -187,6 +187,12 @@ holding the copy that was sent. `fit train show` marks those `on watch`, or
 `on watch*` once the live derivation has moved away from them; `fit train
 refresh` re-pushes them at current loads.
 
+`fit garmin-sync` deletes finished workouts from your Garmin library, and the
+watch usually drops them at its next sync. A workout counts as finished once it has
+been done or its week has ended. This applies to training-plan sessions and to
+workouts pushed with `fit plan`. An unscheduled `fit plan` workout stays until
+you run it.
+
 ## Example data
 
 Everything under `examples/` and `tests/data/` is synthetic — generated fake

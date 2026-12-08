@@ -1202,6 +1202,26 @@ def build_plan(
     }
 
 
+def finished_plans(plans: list[dict], today: date, run_ids: set) -> list[dict]:
+    """Pushed `fit plan` workouts that `garmin-sync` takes out of the Garmin
+    library: any a recorded activity ran (`run_ids`, Garmin's `workoutId`s),
+    and a scheduled one whose week has ended. An unscheduled workout nobody has
+    run has no date to expire by, so it stays until it is run. The week, not
+    the day, for the reason training.finished_pushed gives."""
+    monday = compute.week_start(today.isoformat()).isoformat()
+    return [
+        p
+        for p in plans
+        if p.get("garmin_workout_id") is not None
+        and not p.get("deleted")
+        and not p.get("delete_failed")
+        and (
+            p["garmin_workout_id"] in run_ids
+            or (p.get("scheduled_date") is not None and p["scheduled_date"] < monday)
+        )
+    ]
+
+
 # --- human-readable summary (rendering-free: display.py prints these) -----
 
 

@@ -585,6 +585,8 @@ def render_training_plan(summary: dict, weeks: list[dict]) -> None:
 def _format_session_garmin(session: dict) -> str:
     """A pushed session is a frozen copy on the account; "stale" means the live
     derivation has moved on from what the watch holds."""
+    if session.get("deleted"):
+        return "[dim]removed[/dim]"
     if session.get("stale"):
         return "[yellow]on watch*[/yellow]"
     if session.get("pushed"):
@@ -647,6 +649,16 @@ def render_training_cleared(summary: dict) -> None:
         f"Unscheduled {summary['cleared']} future session(s) from the Garmin calendar"
     )
     for failure in summary.get("failed", []):
+        console.print(f"warning: {failure}")
+
+
+def render_workouts_deleted(summary: dict) -> None:
+    """{deleted, failed}: garmin-sync's clean-up of finished workouts."""
+    if summary["deleted"]:
+        console.print(
+            f"Deleted {summary['deleted']} finished workout(s) from the Garmin library"
+        )
+    for failure in summary["failed"]:
         console.print(f"warning: {failure}")
 
 

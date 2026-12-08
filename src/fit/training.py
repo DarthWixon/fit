@@ -799,6 +799,7 @@ def apply_pushed(sessions: list[dict], pushed: list[dict]) -> list[dict]:
                 "scheduled_workout_id": entry.get("schedule_id"),
                 "pushed": True,
                 "stale": stale,
+                "deleted": bool(entry.get("deleted")),
             }
         )
     return out
@@ -870,5 +871,30 @@ def future_pushed(
     return [
         e
         for e in pushed
-        if e["date"] >= today.isoformat() and (e["date"], e["sport"]) not in done
+        if e["date"] >= today.isoformat()
+        and (e["date"], e["sport"]) not in done
+        and not e.get("deleted")
+    ]
+
+
+def finished_pushed(
+    pushed: list[dict], today: date, sessions: Sequence[dict]
+) -> list[dict]:
+    """Ledger rows whose workout `garmin-sync` takes out of the Garmin library,
+    and so off the watch: done by today, or in a week that has ended. Not
+    merely past its date, because a session may be done later in its own week
+    (Saturday's ride on Sunday), and deleting it first would take it off the
+    watch before it is ridden. A row already tried is left alone either way."""
+    done = {ledger_key(s) for s in sessions if s.get("completed")}
+    monday = compute.week_start(today.isoformat()).isoformat()
+    return [
+        e
+        for e in pushed
+        if e.get("workout_id") is not None
+        and not e.get("deleted")
+        and not e.get("delete_failed")
+        and (
+            e["date"] < monday
+            or (e["date"] <= today.isoformat() and (e["date"], e["sport"]) in done)
+        )
     ]

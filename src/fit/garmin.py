@@ -89,8 +89,18 @@ def unschedule_workout(client, scheduled_workout_id):
 
 
 def delete_workout(client, workout_id):
-    """Remove one workout from the Garmin library. Takes the *workout* id."""
-    return client.delete_workout(workout_id)
+    """Remove one workout from the Garmin library. Takes the *workout* id.
+
+    A workout already gone counts as deleted: Garmin answers 404
+    (NotFoundException, seen 2026-12-08), and the library ends up as asked.
+    garminconnect raises it with no status attribute, only the message, so
+    the message is what is matched."""
+    try:
+        return client.delete_workout(workout_id)
+    except Exception as exc:
+        if str(exc).startswith("API Error 404"):
+            return None
+        raise
 
 
 def list_recent_activities(client, start_date: date, end_date: date) -> list[dict]:

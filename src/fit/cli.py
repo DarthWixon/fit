@@ -283,16 +283,62 @@ def garmin_sync(
     # Only what this run wrote, so a re-sync doesn't repeat the warning.
     # No plan just means nothing to check.
     stored = storage.read_training_plan()
-    if not stored:
-        return
-    rides = [
-        {"date": a["date"], "workout_id": workout_ids[a["id"]]}
-        for a in written
-        if workout_ids[a["id"]] is not None
-    ]
-    display.render_followed_other_session(
-        training.followed_other_session(rides, stored["pushed"])
-    )
+    if stored:
+        rides = [
+            {"date": a["date"], "workout_id": workout_ids[a["id"]]}
+            for a in written
+            if workout_ids[a["id"]] is not None
+        ]
+        display.render_followed_other_session(
+            training.followed_other_session(rides, stored["pushed"])
+        )
+
+    # Every summary in the window, not only what was written: a workout run
+    # before the last sync is just as finished.
+    run_ids = {s.get("workoutId") for s in summaries} - {None}
+    if _delete_finished_workouts(client, stored, run_ids):
+        raise typer.Exit(code=1)
+
+
+def _delete_finished_workouts(client, stored: dict | None, run_ids: set) -> list[str]:
+    """Take finished workouts out of the Garmin library, so they leave the
+    watch on its next sync: `fit plan`'s and the training plan's. Each is tried
+    once — a failure is recorded on its file and reported, not retried, so
+    one bad workout cannot fail every later sync. Returns the
+    failures."""
+    today = date_cls.today()
+    failed = []
+    deleted = 0
+
+    for plan in planner.finished_plans(storage.read_plans(), today, run_ids):
+        try:
+            garmin.delete_workout(client, plan["garmin_workout_id"])
+            plan["deleted"] = True
+            deleted += 1
+        except Exception as exc:
+            plan["delete_failed"] = str(exc)
+            failed.append(f"{plan['workout_name']}: still in the library ({exc})")
+        storage.write_plan(plan)
+
+    if stored:
+        sessions = _expand(stored, _load_activities())["sessions"]
+        for entry in training.finished_pushed(stored["pushed"], today, sessions):
+            try:
+                garmin.delete_workout(client, entry["workout_id"])
+                entry["deleted"] = True
+                deleted += 1
+            except Exception as exc:
+                entry["delete_failed"] = str(exc)
+                failed.append(
+                    f"{entry['date']} {entry.get('workout_name', '')}: "
+                    f"still in the library ({exc})"
+                )
+            # After every row, as train sync does, so a crash can't leave the
+            # ledger claiming a workout the library no longer holds.
+            storage.write_training_plan(stored)
+
+    display.render_workouts_deleted({"deleted": deleted, "failed": failed})
+    return failed
 
 
 def _prompt_params(specs: list[dict]) -> dict:

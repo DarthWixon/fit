@@ -101,7 +101,10 @@ pbs = {
 ```
 
 `plans/<id>.json`: `{id, sport, workout_type, params, workout_name, payload}`,
-plus `garmin_workout_id` after a push and `scheduled_date` after a `--schedule`.
+plus `garmin_workout_id` after a push and `scheduled_date` after a `--schedule`,
+and `deleted: true` or `delete_failed: "<error>"` once `garmin-sync` has tried
+to remove it from the library. A ledger row in `train/plan.json` carries the same
+two keys.
 
 `train/plan.json` holds **only what cannot be derived**:
 
@@ -300,6 +303,29 @@ unschedule succeeds, and a failed delete is reported but not retried.
 workouts; Garmin refuses it (400) for a workout belonging to a Garmin Coach
 plan (`atpPlanId`), which fit never creates. What a delete does to the
 calendar is still unchecked.
+
+**`garmin-sync` deletes finished workouts from the library**, both kinds:
+otherwise every session ever pushed stays in Training > Workouts on the watch.
+A workout counts as finished when an activity ran it (the summary's
+`workoutId`), when its ledger session is done and dated today or earlier, or
+when its week has ended. Its date passing is not enough on its own, because a
+session may be done later in its own week (Saturday's ride on Sunday), and
+deleting it first would take it off the watch before it is ridden. An
+unscheduled `fit plan` workout that has not been run has no date to expire by,
+so it stays. A deleted row stays in the ledger, marked `deleted`, because a past
+session renders from it (`removed` in `train show`) and `followed_other_session`
+still needs its `workout_id`. Each delete is tried **once**: a failure is
+recorded as `delete_failed`, reported, and makes the command exit 1, but it is
+not retried, so one bad workout cannot fail every later sync. A workout
+already gone answers 404 (`NotFoundException`, seen 2026-12-08), and
+`garmin.delete_workout` counts that as deleted. The calendar entry is left alone.
+
+**A library delete does not always reach the watch.** On 2026-12-08 the first
+run's 25 dated sessions left the fenix 7S at its next sync, but older,
+undated fit workouts (`fit plan`'s, or sessions pushed before names carried
+dates) stayed on it. Those had been deleted from the library weeks earlier;
+the delete calls today returned 404. The watch keeps its own copies, and
+fit cannot reach them: they come off on the watch itself or over USB (MTP).
 
 ### Payload schema (`planner.py`)
 
