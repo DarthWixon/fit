@@ -754,7 +754,9 @@ def plan_summary(plan: dict, today: date) -> dict:
         "days_to_go": (end - today).days,
         "sessions": len(sessions),
         "completed": sum(1 for s in sessions if s.get("completed")),
-        "scheduled": sum(1 for s in sessions if s.get("pushed")),
+        "scheduled": sum(
+            1 for s in sessions if s.get("pushed") and not s.get("deleted")
+        ),
         "stale": sum(1 for s in sessions if s.get("stale")),
         "targets": plan.get("targets", {}),
         "volume": plan.get("volume", {}),
@@ -789,7 +791,10 @@ def apply_pushed(sessions: list[dict], pushed: list[dict]) -> list[dict]:
         if entry is None:
             out.append({**session, "pushed": False, "stale": False})
             continue
-        stale = entry.get("params") != session.get("params")
+        # A deleted workout is on no watch, so nothing there can be out of date.
+        stale = not entry.get("deleted") and entry.get("params") != session.get(
+            "params"
+        )
         out.append(
             {
                 **session,
@@ -837,7 +842,11 @@ def pushed_in_window(sessions: list[dict], today: date, window_days: int) -> int
     holds every past session."""
     end = (today + timedelta(days=window_days)).isoformat()
     return sum(
-        1 for s in sessions if s.get("pushed") and today.isoformat() <= s["date"] <= end
+        1
+        for s in sessions
+        if s.get("pushed")
+        and not s.get("deleted")
+        and today.isoformat() <= s["date"] <= end
     )
 
 
