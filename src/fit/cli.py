@@ -204,7 +204,10 @@ def _import_and_report(new_activities: list[dict]) -> list[dict]:
     if imported:
         _recompute_and_write_pbs(_load_activities())
 
-    typer.echo(f"Imported {imported} new activities, skipped {skipped} duplicates")
+    typer.echo(
+        f"Imported {imported} new {'activity' if imported == 1 else 'activities'}, "
+        f"skipped {skipped} {'duplicate' if skipped == 1 else 'duplicates'}"
+    )
     return written
 
 
@@ -637,6 +640,7 @@ def _sync(days: int, yes: bool, dry_run: bool) -> list[str]:
     # could otherwise go out with no visible step in between.
     display.render_training_sync_preview(due)
     if dry_run:
+        typer.echo("Dry run: nothing pushed.")
         return []
     if not yes and not typer.confirm("Push and schedule these?", default=False):
         typer.echo("Nothing pushed.")

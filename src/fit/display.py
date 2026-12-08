@@ -59,7 +59,8 @@ def render_sparkline(data: list[float], label: str, partial_last: bool = False) 
 
     lo, hi = min(data), max(data)
     if hi == lo:
-        indices = [len(_SPARK_CHARS) // 2] * len(data)
+        # A flat line: mid-height for steady volume, the floor for none at all.
+        indices = [len(_SPARK_CHARS) // 2 if hi else 0] * len(data)
     else:
         indices = [round((v - lo) / (hi - lo) * (len(_SPARK_CHARS) - 1)) for v in data]
     spark = "".join(_SPARK_CHARS[i] for i in indices)
@@ -114,8 +115,11 @@ def _format_hr_zones(activity: dict) -> Text | str:
 
 def render_history_table(activities: list[dict], n: int) -> None:
     recent = sorted(activities, key=lambda a: a.get("date", ""), reverse=True)[:n]
+    if not recent:
+        console.print("[dim]No activities yet.[/dim]")
+        return
 
-    table = Table(title=f"Last {n} Activities")
+    table = Table(title=f"Last {len(recent)} Activities")
     table.add_column("Date")
     table.add_column("Type")
     # "Volume", not "Distance": tonnage for strength.
@@ -147,9 +151,13 @@ def render_pbs_table(
     if window_label:
         title = f"Personal Bests ({window_label})"
     elif window_months:
-        title = f"Personal Bests (Last {window_months} Months)"
+        months = "Month" if window_months == 1 else f"{window_months} Months"
+        title = f"Personal Bests (Last {months})"
     else:
         title = "Personal Bests"
+    if not any(value for key, value in pbs.items() if key != "computed_from"):
+        console.print(f"[dim]{title}: none yet.[/dim]")
+        return
     table = Table(title=title)
     table.add_column("Type")
     table.add_column("Metric")
@@ -272,14 +280,12 @@ def render_stats(activities: list[dict], today: date) -> None:
         console.print("[dim]No activities yet.[/dim]")
         return
 
-    summary = compute.summarize_by_type(activities)
-    total_distance = sum(row["distance_km"] for row in summary)
-    total_duration = sum(row["duration_seconds"] for row in summary)
-
+    totals = compute.stats_totals(compute.summarize_by_type(activities))
+    noun = "activity" if totals["count"] == 1 else "activities"
     console.print(
-        f"[bold]{len(activities)}[/bold] activities, "
-        f"[bold]{_format_duration(total_duration)}[/bold] total time, "
-        f"[bold]{total_distance:.1f}km[/bold] total"
+        f"[bold]{totals['count']}[/bold] {noun}, "
+        f"[bold]{_format_duration(totals['duration_seconds'])}[/bold] total time, "
+        f"[bold]{totals['distance_km']:.1f}km[/bold] total"
     )
 
     _render_type_summary_table(activities, title="By type")

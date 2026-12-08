@@ -266,7 +266,13 @@ def summarize_by_type(activities: list[dict]) -> list[dict]:
     summary = []
     for activity_type in types:
         type_activities = filter_by_type(activities, activity_type)
-        distance = sum(a.get("distance_km", 0) or 0 for a in type_activities)
+        # Squash's and strength's distance is noise (see NO_DISTANCE_TYPES),
+        # and would otherwise leak into stats_totals.
+        distance = (
+            0.0
+            if activity_type in NO_DISTANCE_TYPES
+            else sum(a.get("distance_km", 0) or 0 for a in type_activities)
+        )
         duration = sum(a.get("duration_seconds", 0) or 0 for a in type_activities)
         summary.append(
             {
@@ -277,6 +283,16 @@ def summarize_by_type(activities: list[dict]) -> list[dict]:
             }
         )
     return summary
+
+
+def stats_totals(summary: list[dict]) -> dict:
+    """`fit stats`' headline over summarize_by_type's rows: {count,
+    duration_seconds, distance_km}."""
+    return {
+        "count": sum(row["count"] for row in summary),
+        "duration_seconds": sum(row["duration_seconds"] for row in summary),
+        "distance_km": sum(row["distance_km"] for row in summary),
+    }
 
 
 def activity_calendar(
@@ -591,6 +607,14 @@ def _candidate_pbs(activities: list[dict], activity_type: str) -> dict:
     return result
 
 
+_LABEL_KM = {
+    label: km
+    for table in (MILESTONES_KM, SPLIT_DISTANCES_KM)
+    for pairs in table.values()
+    for km, label in pairs
+}
+
+
 def best_pb_per_label(type_pbs: dict) -> dict:
     """Collapse a label's dedicated and split PBs to whichever is faster, for
     display only — pbs.json keeps both so detect_new_pbs can track each.
@@ -616,7 +640,9 @@ def best_pb_per_label(type_pbs: dict) -> dict:
                 passthrough[date_key] = type_pbs[date_key]
 
     result = dict(passthrough)
-    for label, candidates in labels.items():
+    # Shortest first: milestones and splits are collected separately, so a
+    # split-only label (cycling's 25k) would otherwise trail the 100k.
+    for label, candidates in sorted(labels.items(), key=lambda lc: _LABEL_KM[lc[0]]):
         value, best_date = min(candidates.values(), key=lambda vd: vd[0])
         result[f"fastest_{label}_seconds"] = value
         result[f"fastest_{label}_date"] = best_date
