@@ -25,6 +25,16 @@ def test_parse_config_types_and_tolerance():
     assert "show_calendar" in warnings[0] and "max_heart_rate" in warnings[1]
     assert "unknown_key" not in config
 
+    # Values that parse but cannot be meant: history_count = -3 once sliced the
+    # table to all but the last three, and an unknown sport filtered everything
+    # out without a word.
+    config, warnings = compute.parse_config(
+        "history_count = -3\nsports = run, bogus\n", storage.DEFAULTS
+    )
+    assert config["history_count"] == storage.DEFAULTS["history_count"]
+    assert config["sports"] == storage.DEFAULTS["sports"]
+    assert len(warnings) == 2
+
 
 def test_config_serialize_parse_round_trip(tmp_path, monkeypatch):
     monkeypatch.setenv("FIT_DATA_DIR", str(tmp_path))
