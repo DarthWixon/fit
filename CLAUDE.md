@@ -429,6 +429,10 @@ source that actually feeds it.
   form directly.
 - **Canoe**: Garmin records paddling as 19 or 41 (kayaking); both fold to
   `"canoe"` for this canoe-only setup. Revisit if kayaking is split out.
+- **`garmin-sync` skips a download it cannot read** and exits 1 after importing
+  the rest; `fit import` instead refuses the whole batch. The difference is
+  deliberate: a bad download is usually transient and the next sync retries
+  it, while a bad local file stays bad until it is moved aside.
 - **Records without distance are kept** — an indoor ride carries power and HR
   with none, a gym session carries only HR. Each consumer filters for itself.
 

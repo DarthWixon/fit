@@ -276,7 +276,7 @@ def garmin_sync(
         f"Found {len(summaries)} activities on Garmin Connect since {start.isoformat()}"
     )
 
-    new_activities, tmp_paths = [], []
+    new_activities, tmp_paths, unreadable = [], [], []
     workout_ids = {}  # activity id -> the Garmin workout the device ran
     try:
         for summary in summaries:
@@ -284,7 +284,20 @@ def garmin_sync(
             with tempfile.NamedTemporaryFile(suffix=".fit", delete=False) as tmp:
                 tmp.write(fit_bytes)
                 tmp_paths.append(tmp.name)
-            activity = importers.import_fit(tmp_paths[-1], max_hr)
+            # Skipped, not fatal: one bad download must not lose the rest, and
+            # the next sync retries it, since imported activities are deduped.
+            try:
+                activity = importers.import_fit(tmp_paths[-1], max_hr)
+            except ValueError as exc:
+                # fitparse's own error, where there is one: the wrapper's
+                # message names a temporary file that is already gone.
+                unreadable.append(
+                    f"{summary.get('startTimeLocal', '')[:10]} "
+                    f"{summary.get('activityName', '')} "
+                    f"(Garmin activity {summary['activityId']}): "
+                    f"{exc.__cause__ or exc}"
+                )
+                continue
             if activity["type"] == "strength":
                 # Connect-app corrections live only in the server-side record;
                 # the original FIT keeps the watch's own guess.
@@ -315,7 +328,11 @@ def garmin_sync(
     # Every summary in the window, not only what was written: a workout run
     # before the last sync is just as finished.
     run_ids = {s.get("workoutId") for s in summaries} - {None}
-    if _delete_finished_workouts(client, stored, run_ids):
+    failed = _delete_finished_workouts(client, stored, run_ids)
+
+    for problem in unreadable:
+        typer.echo(f"Not imported: {problem}. Re-run garmin-sync to retry.", err=True)
+    if failed or unreadable:
         raise typer.Exit(code=1)
 
 
