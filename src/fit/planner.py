@@ -57,11 +57,11 @@ WORKOUT_TYPES = {
     "strength": ["straight_sets", "baseline"],
 }
 
-# Not Garmin's whole catalogue: an unknown category is silently blanked on the
-# watch, so a typo would become a nameless step. Same vocabulary importers.py
-# stores, uppercased for the payload; _GARMIN_VARIANTS maps the one entry that
-# is not a Garmin category.
-STRENGTH_CATEGORIES = (
+# fit's exercise names. Not Garmin's whole catalogue: an unknown category is
+# silently blanked on the watch, so a typo would become a nameless step. Same
+# vocabulary importers.py stores, uppercased for the payload; _GARMIN_VARIANTS
+# maps the one entry that is not a Garmin category.
+STRENGTH_EXERCISES = (
     "deadlift",
     "squat",
     "bench_press",
@@ -251,14 +251,14 @@ def _optional_pace(text: str) -> int | None:
 
 
 def parse_exercise(text: str) -> str:
-    """'Back Squat' -> 'squat', validated against STRENGTH_CATEGORIES. Garmin
+    """'Back Squat' -> 'squat', validated against STRENGTH_EXERCISES. Garmin
     blanks an unknown exercise rather than rejecting it, so a typo would reach
     the watch as a nameless step."""
     name = str(text).strip().lower().replace(" ", "_").replace("-", "_")
-    if name not in STRENGTH_CATEGORIES:
+    if name not in STRENGTH_EXERCISES:
         raise ValueError(
             f"unknown exercise '{text}': expected one of "
-            f"{', '.join(STRENGTH_CATEGORIES)}"
+            f"{', '.join(STRENGTH_EXERCISES)}"
         )
     return name
 
@@ -587,7 +587,7 @@ _PARAM_SPECS = {
     ("strength", "baseline"): [
         {
             "key": "exercise",
-            "label": f"Exercise ({' | '.join(STRENGTH_CATEGORIES)})",
+            "label": f"Exercise ({' | '.join(STRENGTH_EXERCISES)})",
             "default": "deadlift",
             "parse": parse_exercise,
         },
@@ -605,7 +605,7 @@ _PARAM_SPECS = {
 EXERCISE_PARAM_SPECS = [
     {
         "key": "exercise",
-        "label": f"Exercise ({' | '.join(STRENGTH_CATEGORIES)})",
+        "label": f"Exercise ({' | '.join(STRENGTH_EXERCISES)})",
         "default": "deadlift",
         "parse": parse_exercise,
     },

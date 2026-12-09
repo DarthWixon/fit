@@ -707,7 +707,7 @@ def test_strength_estimate_counts_reps_and_rests():
     ) == 3 * (40 + planner._FALLBACK_REST_SECONDS)
 
 
-def test_parse_exercise_rejects_anything_outside_the_four_lifts():
+def test_parse_exercise_rejects_unknown_exercises():
     assert planner.parse_exercise("Bench Press") == "bench_press"
     assert planner.parse_exercise(" SQUAT ") == "squat"
     with pytest.raises(ValueError):

@@ -20,6 +20,13 @@ from fit import (
 app = typer.Typer()
 
 
+@app.callback(invoke_without_command=True)
+def main(ctx: typer.Context) -> None:
+    """Bare `fit` shows the cheat sheet rather than typer's "Missing command"."""
+    if ctx.invoked_subcommand is None:
+        display.render_usage()
+
+
 def _load_activities() -> list[dict]:
     """ensure_data_dir -> read -> surface corrupt-file warnings."""
     storage.ensure_data_dir()
@@ -244,6 +251,11 @@ def import_activity(path: str) -> None:
         # moving it aside and re-running imports the rest in one go.
         typer.echo(f"Import failed: {exc}. Nothing was imported.", err=True)
         raise typer.Exit(code=1) from None
+    if not new_activities:
+        # Only a folder can come back empty: a wrong path to a watch's mount
+        # point would otherwise pass as "Imported 0".
+        typer.echo(f"No .fit files in {path}", err=True)
+        raise typer.Exit(code=1)
 
     _import_and_report(new_activities)
 
