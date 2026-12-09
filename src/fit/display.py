@@ -524,10 +524,11 @@ def _format_lift_target(lift: str, entry: dict) -> str:
     """'Squat 105 → 123kg': a strength target is a journey, not a figure. Both
     are e1RM estimates, so whole kg — a decimal reads as a bar weight."""
     name = lift.replace("_", " ").capitalize()
+    if entry.get("goal_e1rm_kg") is None:
+        return f"{name} {entry['current_e1rm_kg']:.0f}kg"
+    mine = " (your goal)" if entry.get("goal_set") else ""
     return (
-        f"{name} {entry['current_e1rm_kg']:.0f} → {entry['goal_e1rm_kg']:.0f}kg"
-        if entry.get("goal_e1rm_kg") is not None
-        else f"{name} {entry['current_e1rm_kg']:.0f}kg"
+        f"{name} {entry['current_e1rm_kg']:.0f} → {entry['goal_e1rm_kg']:.0f}kg{mine}"
     )
 
 
@@ -553,7 +554,12 @@ def render_training_plan(summary: dict, weeks: list[dict]) -> None:
         for lift, entry in summary.get("targets", {}).items()
     )
     if targets:
-        console.print(f"[dim]Lifts (e1RM): {targets}[/dim]")
+        # A projected goal is the ceiling, not a forecast: it assumes every
+        # session to the plan's end succeeds.
+        console.print(
+            "[dim]Lifts (e1RM now → plan's end if every session succeeds): "
+            f"{targets}[/dim]"
+        )
     volume = summary.get("volume") or {}
     if volume.get("why"):
         scale = round(volume.get("start_scale", 1) * 100)

@@ -380,6 +380,8 @@ def derive_targets(spec: dict, activities: list[dict], reference: date) -> dict:
         if f"{lift}_goal_kg" in goals:
             entry["goal_e1rm_kg"] = goals[f"{lift}_goal_kg"]
             entry["goal_from"] = "set in the plan description"
+            # Yours, not a projection: train show must not label it a ceiling.
+            entry["goal_set"] = True
         targets[lift] = entry
     return targets
 
