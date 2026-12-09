@@ -214,8 +214,21 @@ there is no reset — there is no lighter bodyweight. It stops at the cap, which
 warns that it is time to move on; the next stage is a `templates.py` edit. Rep
 counts are corrected **on the watch**: a later app correction disagrees with
 the FIT's reps, and `apply_garmin_exercise_sets` abandons its merge on exactly
-that. Only the five barbell lifts get e1RM targets (`PLAN_LIFTS`) or identify a
-session for completion matching (`_lifts`).
+that. Only the loaded lifts in `LIFT_INCREMENT_KG` (the barbell five and the
+lat pulldown) get e1RM targets (`PLAN_LIFTS`) or identify a session for
+completion matching (`_lifts`).
+
+**The lat pulldown is progressed like a barbell lift**, 3x10 in workout A after
+the rows: vertical pulling for the pull-ups B builds towards, which the row
+and the negatives don't train. Its 2.5kg step is a guess at an unknown stack;
+on a 5kg stack you lift the next pin up and the progression carries on from
+what was lifted. With no history it starts from `FALLBACK_LIFT_E1RM_KG` (45kg,
+a ten-rep 35kg), replaced by the first logged session. Garmin files it as a
+`PULL_UP` *variant* (`exerciseName` `LAT_PULLDOWN`), so `planner._GARMIN_VARIANTS`
+maps fit's name to that pair, and `importers.FIT_PULLDOWN_SUBTYPES` folds it
+back on import, from the FIT's `category_subtype` or Garmin's `name`. Left as
+`pull_up`, a pulldown would feed the pull-up rep progression and post its load
+as a pull-up PB.
 
 **Every prescribed load is a whole kg or a multiple of 2.5kg.** Each lift rounds
 to its own increment in `LIFT_INCREMENT_KG`: StrongLifts' default 2.5kg, except
@@ -241,6 +254,8 @@ squatted. Three consequences that read as gaps:
   only if strictly heavier than the last and strictly lighter than the work
   set, so a 35kg bench ramps 20/25/30 rather than 20/20/25/30. That one rule is
   the whole of the small-weight handling.
+- **The lat pulldown gets no ramp** (`_NO_WARMUP`): a cable stack has no bar to
+  start from, and it follows five sets of rows.
 - **A deadlift ramp starts at 40kg, not the bar** (`_WARMUP_START_KG`), because
   the bar alone is too light to deadlift with proper form. A deadlift working
   at 40kg or less therefore gets no ramp, and a 55% rung under 40kg is dropped
@@ -366,6 +381,9 @@ dated one past 94 characters is unproven. `cycle`/`intervals` with `sets` (sibli
 `RepeatGroupDTO`s with a timed `recovery` between) has not been sent either.
 The barbell row has no Garmin variant: the only barbell one in the FIT profile
 is reverse-grip. So, like the other four lifts, it goes as the bare category.
+The lat pulldown's `PULL_UP` + `LAT_PULLDOWN` with a `weightValue` is unsent
+too: the pull-ups proved a variant name survives, not a load beside one. Diff
+workout A after its first push with it.
 
 **Strength's sport `displayOrder` is 3, not the 4 its dump showed.** Every
 strength push comes back stored as 3 (seen 2026-10-13), so fit sends 3 and the
@@ -505,7 +523,8 @@ are rejected where a number is expected (`isinstance(True, int)` is `True`).
 `expand_plan` lays whole ISO weeks from `start_date`'s Monday through
 `end_date`'s week and drops sessions outside the two dates. Then:
 
-1. **Alternation** — StrongLifts alternates A (squat, bench, row) and B (squat,
+1. **Alternation** — StrongLifts alternates A (squat, bench, row, plus lat
+   pulldowns as assistance) and B (squat,
    overhead press, deadlift 1x5, pull-ups as assistance) every time you lift,
    so Mon/Wed/Fri runs A/B/A one week and B/A/B the next. A weekly list has no
    way to say "alternate", so those sessions carry `week_parity` and the ones

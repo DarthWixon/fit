@@ -71,10 +71,15 @@ def test_fit_exercise_name_handles_every_category_shape():
     assert importers._fit_exercise_name([65534]) == "unknown_65534"
     assert importers._fit_exercise_name(4242) == "unknown_4242"
     assert importers._fit_exercise_name(None) == "unknown"
+    # Garmin files the lat pulldown as a pull_up variant (subtype 13), seen in
+    # a real watch's array form; it must not pass for a pull-up, which keeps
+    # its own variants (30, jumping pull-ups).
+    assert importers._fit_exercise_name([21], [13]) == "lat_pulldown"
+    assert importers._fit_exercise_name([21], [30]) == "pull_up"
 
 
-def _garmin_set(category, reps, grams, set_type="ACTIVE"):
-    exercises = [{"category": category, "name": "BACK_SQUATS"}] if category else []
+def _garmin_set(category, reps, grams, set_type="ACTIVE", name="BACK_SQUATS"):
+    exercises = [{"category": category, "name": name}] if category else []
     return {
         "setType": set_type,
         "repetitionCount": reps,
@@ -106,6 +111,13 @@ def test_garmin_exercise_sets_correct_names_without_losing_weights():
     ]
 
     merged = importers.apply_garmin_exercise_sets(activity, garmin_sets)["exercises"]
+
+    # The server's record names the pulldown the same way the FIT does.
+    pulldown = importers.apply_garmin_exercise_sets(
+        {"type": "strength", "exercises": [activity["exercises"][2]]},
+        [_garmin_set("PULL_UP", 12, None, name="LAT_PULLDOWN")],
+    )
+    assert pulldown["exercises"][0]["name"] == "lat_pulldown"
 
     # Rest sets ignored; the renamed sets group with their neighbours.
     assert [e["name"] for e in merged] == ["squat", "bench_press"]

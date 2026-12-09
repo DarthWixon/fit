@@ -57,7 +57,8 @@ WORKOUT_TYPES = {
 
 # Not Garmin's whole catalogue: an unknown category is silently blanked on the
 # watch, so a typo would become a nameless step. Same vocabulary importers.py
-# stores, uppercased for the payload.
+# stores, uppercased for the payload; _GARMIN_VARIANTS maps the one entry that
+# is not a Garmin category.
 STRENGTH_CATEGORIES = (
     "deadlift",
     "squat",
@@ -65,11 +66,17 @@ STRENGTH_CATEGORIES = (
     "shoulder_press",
     "pull_up",
     "row",
+    "lat_pulldown",
     "hip_stability",
     "core",
     "hyperextension",
     "plank",
 )
+
+# fit's names that are a Garmin *variant* rather than a category: (category,
+# exerciseName). Garmin files the lat pulldown under PULL_UP, and
+# importers.py folds it back to this name so it can't pass for a pull-up.
+_GARMIN_VARIANTS = {"lat_pulldown": ("pull_up", "lat_pulldown")}
 
 # Core work is prescribed but not progressed, so a workout name says only that
 # it is there: listing three accessories would push a dated name well past the
@@ -164,6 +171,9 @@ _BAR_WEIGHT_KG = 20.0
 # A lift whose ramp starts above the empty bar: the bar alone is too light to
 # deadlift with proper form.
 _WARMUP_START_KG = {"deadlift": 40.0}
+# No ramp at all: a cable stack has no bar to start from, and the pulldown
+# follows five sets of rows, so the lats are already warm.
+_NO_WARMUP = {"lat_pulldown"}
 _WARMUP_ROUNDING_KG = 2.5
 _WARMUP_RAMP = ((0.55, 5), (0.70, 3), (0.85, 2))
 _BAR_SET_REPS = 5
@@ -991,6 +1001,7 @@ def _lift_step(
     bare HIP_STABILITY tells nobody to do dead bugs. `kind` is "warmup" for a
     ramp set, which differs from a working set in nothing but the step type."""
     step = _step(order, kind, "reps", reps, _no_target())
+    exercise, variant = _GARMIN_VARIANTS.get(exercise, (exercise, variant))
     step["category"] = exercise.upper()
     if variant:
         step["exerciseName"] = variant.upper()
@@ -1009,7 +1020,7 @@ def _warmup_sets(exercise: str, working_kg: float | None) -> list[tuple[float, i
     work set, which is the whole of the degenerate-case handling: a 35kg bench
     rounds 55% back onto the bar and simply loses that rung."""
     start_kg = _WARMUP_START_KG.get(exercise, _BAR_WEIGHT_KG)
-    if not working_kg or working_kg <= start_kg:
+    if exercise in _NO_WARMUP or not working_kg or working_kg <= start_kg:
         return []
 
     sets = [(start_kg, _BAR_SET_REPS)]

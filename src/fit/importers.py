@@ -84,6 +84,21 @@ FIT_EXERCISE_CATEGORY_MAP = {
 
 # `category_subtype` (front vs back squat) is ignored: PBs key on the category,
 # so both share a line. Adding it would change what PBs are keyed on.
+#
+# The one exception: Garmin files the lat pulldown as a pull_up variant, and a
+# loaded cable pull is not a pull-up. Folded to "lat_pulldown" so it neither
+# feeds the pull-up rep progression nor posts a pulldown load as a pull-up PB.
+# FIT's pull_up_exercise_name codes for the lat pulldown family; the straight-
+# arm pulldown (20) is a different movement and stays a pull_up.
+FIT_PULLDOWN_SUBTYPES = {
+    1: "30_degree_lat_pulldown",
+    5: "close_grip_lat_pulldown",
+    11: "kneeling_lat_pulldown",
+    12: "kneeling_underhand_grip_lat_pulldown",
+    13: "lat_pulldown",
+    18: "reverse_grip_pulldown",
+    25: "wide_grip_lat_pulldown",
+}
 
 
 def _compute_splits(activity_type: str, points: list[dict]) -> dict:
@@ -142,18 +157,30 @@ def _attach_hr_zones(activity: dict, points: list[dict], max_heart_rate: int) ->
 # --- FIT ------------------------------------------------------------------------------
 
 
-def _fit_exercise_name(category) -> str:
+def _first(value):
+    """A real watch array-encodes set fields; fitparse's scalar path doesn't."""
+    if isinstance(value, (list, tuple)):
+        return value[0] if value else None
+    return value
+
+
+def _fit_exercise_name(category, subtype=None) -> str:
     """Exercise name from a `set` message's category: unwrap the array a real
     watch writes, resolve via FIT_EXERCISE_CATEGORY_MAP, take a scalar string
     as-is. An unmapped code becomes "unknown_<int>" — kept, so the session's
-    volume survives, and distinct, so two unmapped lifts don't merge."""
-    if isinstance(category, (list, tuple)):
-        category = category[0] if category else None
+    volume survives, and distinct, so two unmapped lifts don't merge. A
+    pulldown variant of pull_up becomes "lat_pulldown" (see
+    FIT_PULLDOWN_SUBTYPES)."""
+    category = _first(category)
     if isinstance(category, str):
-        return category.lower()
-    if isinstance(category, int):
-        return FIT_EXERCISE_CATEGORY_MAP.get(category, f"unknown_{category}")
-    return "unknown"
+        name = category.lower()
+    elif isinstance(category, int):
+        name = FIT_EXERCISE_CATEGORY_MAP.get(category, f"unknown_{category}")
+    else:
+        return "unknown"
+    if name == "pull_up" and _first(subtype) in FIT_PULLDOWN_SUBTYPES:
+        return "lat_pulldown"
+    return name
 
 
 def _append_set(exercises: list[dict], name: str, one_set: dict) -> None:
@@ -195,7 +222,10 @@ def _parse_fit_sets(fit_file: "FitFile") -> list[dict]:
         if weight is not None:
             one_set["weight_kg"] = round(float(weight), 2)
 
-        _append_set(exercises, _fit_exercise_name(fields.get("category")), one_set)
+        name = _fit_exercise_name(
+            fields.get("category"), fields.get("category_subtype")
+        )
+        _append_set(exercises, name, one_set)
     return exercises
 
 
@@ -242,10 +272,17 @@ def apply_garmin_exercise_sets(activity: dict, exercise_sets: list[dict]) -> dic
 def _garmin_exercise_name(entry: dict) -> str:
     """Name from one Garmin entry, or "". `category` is the uppercased form of
     the same vocabulary, so lowercasing is the whole conversion; the
-    sub-category `name` is ignored, as FIT's `category_subtype` is."""
+    sub-category `name` is ignored, as FIT's `category_subtype` is, but for
+    the lat pulldown (FIT_PULLDOWN_SUBTYPES)."""
     exercises = entry.get("exercises") or []
     category = exercises[0].get("category") if exercises else None
-    return category.lower() if isinstance(category, str) else ""
+    if not isinstance(category, str):
+        return ""
+    variant = exercises[0].get("name")
+    if category == "PULL_UP" and isinstance(variant, str):
+        if variant.lower() in FIT_PULLDOWN_SUBTYPES.values():
+            return "lat_pulldown"
+    return category.lower()
 
 
 def import_fit(path: str, max_heart_rate: int = 0) -> dict:

@@ -87,6 +87,11 @@ _STRONGLIFTS_A = {
         {"exercise": "squat", "sets": 5, "reps": 5},
         {"exercise": "bench_press", "sets": 5, "reps": 5},
         {"exercise": "row", "sets": 5, "reps": 5},
+        # Vertical pulling for the pull-ups B is building towards: the row pulls
+        # horizontally, and negatives never train the pull from a dead hang.
+        # 3x10, the middle of the 8-12 accessory range; load progresses like
+        # the barbell lifts'.
+        {"exercise": "lat_pulldown", "sets": 3, "reps": 10, "rest": 90},
     ],
 }
 # Pull-ups are B's assistance work, where the programme suggests them: A

@@ -50,6 +50,10 @@ LIFT_INCREMENT_KG = {
     "bench_press": 2.5,
     "shoulder_press": 1.0,
     "row": 2.5,
+    # A cable stack, not a bar, but progressed the same way. 2.5kg because the
+    # stack's own step is unknown: on a 5kg stack, lift the next pin up and the
+    # progression carries on from what was lifted.
+    "lat_pulldown": 2.5,
 }
 
 # StrongLifts' start for anyone who has lifted before: a weight you could lift
@@ -70,6 +74,10 @@ FALLBACK_LIFT_E1RM_KG = {
     "bench_press": 50.0,
     "shoulder_press": 35.0,
     "row": 40.0,
+    # No history to read: a little under the row's, since someone not yet
+    # doing pull-ups pulls less vertically than horizontally. Its ten-rep
+    # weight is 35kg; the first logged session replaces it.
+    "lat_pulldown": 45.0,
 }
 
 # Sports whose sessions grow with the weekly multiplier — the riding. Lifting
@@ -77,8 +85,9 @@ FALLBACK_LIFT_E1RM_KG = {
 # would put time into a ratio the multiplier can never move.
 _SCALED_SPORTS = sorted({s["sport"] for s in WEEKLY_SESSIONS if s["scale"]})
 
-# Barbell lifts the plan prescribes, in first-appearance order. Bodyweight
-# work carries no load, so no e1RM target either.
+# Loaded lifts the plan prescribes (the barbell five and the lat pulldown), in
+# first-appearance order. Bodyweight work carries no load, so no e1RM target
+# either.
 PLAN_LIFTS = list(
     dict.fromkeys(
         e["exercise"]
@@ -691,7 +700,7 @@ def session_to_build_args(session: dict) -> tuple[str, str, dict]:
 
 
 def _lifts(session_or_activity: dict) -> set:
-    """Barbell lifts a strength session prescribes or an activity recorded.
+    """Loaded lifts a strength session prescribes or an activity recorded.
     Bodyweight work is left out: pull-ups in two sessions would otherwise make
     them share a lift whatever was squatted or pressed."""
     params = session_or_activity.get("params", {})

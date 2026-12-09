@@ -601,6 +601,30 @@ def test_straight_sets_payload_matches_the_live_schema():
     assert [s["stepOrder"] for s in second["workoutSteps"]] == [19, 20]
 
 
+def test_lat_pulldown_goes_as_a_loaded_pull_up_variant_with_no_ramp():
+    """Garmin has no pulldown category: it is PULL_UP's LAT_PULLDOWN, and a
+    bare PULL_UP would tell the watch to do pull-ups with 35kg on. A cable
+    stack has no bar to ramp from."""
+    params = _straight_sets_params(
+        exercises=[
+            {
+                "exercise": "lat_pulldown",
+                "sets": 3,
+                "reps": 10,
+                "target_weight_kg": 35.0,
+            }
+        ]
+    )
+    steps = _steps("strength", "straight_sets", params)
+    assert [s["type"] for s in steps] == ["RepeatGroupDTO"]
+    work = steps[0]["workoutSteps"][0]
+    assert (work["category"], work["exerciseName"], work["weightValue"]) == (
+        "PULL_UP",
+        "LAT_PULLDOWN",
+        35.0,
+    )
+
+
 def test_warmup_ramps_to_the_working_weight():
     """The ladder is percentages of the work set rounded to 2.5kg, so it has to
     be read off the payload rather than eyeballed. Every rung is strictly
