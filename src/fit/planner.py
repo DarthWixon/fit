@@ -1536,6 +1536,74 @@ def _rejection_note(derived: dict) -> dict | None:
     return {"why": derived["why"]}
 
 
+# The prompt each sport's history-derived target fills, and the workout types
+# that prompt for it.
+_TARGET_PARAM = {
+    "run": "target_pace",
+    "swim": "target_pace_100m",
+    "cycle": "target_watts",
+}
+_TARGETED_TYPES = {
+    "run": ("intervals", "tempo", "easy", "long"),
+    "swim": ("intervals", "continuous"),
+    "cycle": ("intervals",),
+}
+
+
+def _target_rec(sport: str, workout_type: str, value: int, why: str) -> dict:
+    """The rec for a derived target, in the prompt's own input format. A run
+    target is a 5k time, so each run type reads its own pace off it."""
+    if sport == "swim":
+        return {"default": _format_mmss(value), "why": why}
+    if sport == "cycle":
+        return {"default": value, "why": why}
+    if workout_type in ("easy", "long"):
+        return {
+            "default": _format_mmss(easy_pace_from_5k(value)),
+            "why": f"~30% slower than 5k race pace — {why}",
+        }
+    if workout_type == "intervals":
+
+        def _interval_pace_default(params_so_far: dict) -> str:
+            rep_m = params_so_far.get("rep_distance_m", 800)
+            return _format_mmss(recommended_interval_pace(value, rep_m))
+
+        return {
+            "derive": _interval_pace_default,
+            "why": f"5k race pace (3% faster for reps ≤{SHORT_REP_MAX_M}m) — {why}",
+        }
+    return {
+        "default": _format_mmss(tempo_pace_from_5k(value)),
+        "why": f"~7% slower than 5k race pace — {why}",
+    }
+
+
+def _reps_rec(sport: str, workout_type: str, previous_plans: list[dict]) -> dict | None:
+    """One more rep than the last plan of this type, below REPS_CAP.
+
+    Build-by-one is an *interval* progression. Straight sets progress by load
+    instead, so an eleventh rep there would be wrong advice, not just
+    unhelpful."""
+    if sport == "strength":
+        return None
+    same_type = [
+        p
+        for p in previous_plans
+        if p.get("sport") == sport
+        and p.get("workout_type") == workout_type
+        and isinstance(p.get("params", {}).get("reps"), int)
+    ]
+    if not same_type:
+        return None
+    last_reps = max(same_type, key=lambda p: p.get("id", ""))["params"]["reps"]
+    if last_reps >= REPS_CAP:
+        return None
+    return {
+        "default": last_reps + 1,
+        "why": f"one more than your last {sport} {workout_type} plan ({last_reps} reps)",
+    }
+
+
 def recommend_defaults(
     sport: str,
     workout_type: str,
@@ -1551,79 +1619,18 @@ def recommend_defaults(
       {"derive", "why"}   a callable resolved at prompt time from the answers
                           so far (run intervals' pace needs the rep distance)
       {"why"}             a measurement the guard rejected (_rejection_note)"""
-    recent = recent_activities(activities, reference)
     recs: dict = {}
+    if workout_type in _TARGETED_TYPES.get(sport, ()):
+        derived = derive_target(sport, recent_activities(activities, reference))
+        key = _TARGET_PARAM[sport]
+        if derived["value"] is not None:
+            recs[key] = _target_rec(
+                sport, workout_type, derived["value"], derived["why"]
+            )
+        elif note := _rejection_note(derived):
+            recs[key] = note
 
-    if sport == "run" and workout_type in ("intervals", "tempo", "easy", "long"):
-        derived = derive_target("run", recent)
-        if derived["value"] is None:
-            note = _rejection_note(derived)
-            if note:
-                recs["target_pace"] = note
-        else:
-            five_k_seconds, why = derived["value"], derived["why"]
-            if workout_type in ("easy", "long"):
-                recs["target_pace"] = {
-                    "default": _format_mmss(easy_pace_from_5k(five_k_seconds)),
-                    "why": f"~30% slower than 5k race pace — {why}",
-                }
-            elif workout_type == "intervals":
-
-                def _interval_pace_default(params_so_far: dict) -> str:
-                    rep_m = params_so_far.get("rep_distance_m", 800)
-                    return _format_mmss(
-                        recommended_interval_pace(five_k_seconds, rep_m)
-                    )
-
-                recs["target_pace"] = {
-                    "derive": _interval_pace_default,
-                    "why": f"5k race pace (3% faster for reps ≤{SHORT_REP_MAX_M}m) — {why}",
-                }
-            else:
-                recs["target_pace"] = {
-                    "default": _format_mmss(tempo_pace_from_5k(five_k_seconds)),
-                    "why": f"~7% slower than 5k race pace — {why}",
-                }
-    elif sport == "swim" and workout_type in ("intervals", "continuous"):
-        derived = derive_target("swim", recent)
-        if derived["value"] is None:
-            note = _rejection_note(derived)
-            if note:
-                recs["target_pace_100m"] = note
-        else:
-            recs["target_pace_100m"] = {
-                "default": _format_mmss(derived["value"]),
-                "why": derived["why"],
-            }
-    elif sport == "cycle" and workout_type == "intervals":
-        derived = derive_target("cycle", recent)
-        if derived["value"] is None:
-            note = _rejection_note(derived)
-            if note:
-                recs["target_watts"] = note
-        else:
-            recs["target_watts"] = {
-                "default": derived["value"],
-                "why": derived["why"],
-            }
-
-    # Build-by-one is an *interval* progression. Straight sets progress by load
-    # instead, so an eleventh rep there would be wrong advice, not just unhelpful.
-    same_type = [
-        p
-        for p in previous_plans
-        if sport != "strength"
-        and p.get("sport") == sport
-        and p.get("workout_type") == workout_type
-        and isinstance(p.get("params", {}).get("reps"), int)
-    ]
-    if same_type:
-        last = max(same_type, key=lambda p: p.get("id", ""))
-        last_reps = last["params"]["reps"]
-        if last_reps < REPS_CAP:
-            recs["reps"] = {
-                "default": last_reps + 1,
-                "why": f"one more than your last {sport} {workout_type} plan ({last_reps} reps)",
-            }
-
+    reps = _reps_rec(sport, workout_type, previous_plans)
+    if reps:
+        recs["reps"] = reps
     return recs
