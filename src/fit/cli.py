@@ -285,7 +285,8 @@ def garmin_sync(
     start = end - timedelta(days=days)
     summaries = garmin.list_recent_activities(client, start, end)
     typer.echo(
-        f"Found {len(summaries)} activities on Garmin Connect since {start.isoformat()}"
+        f"Found {len(summaries)} activities on Garmin Connect since "
+        f"{compute.display_date(start.isoformat())}"
     )
 
     new_activities, tmp_paths, unreadable = [], [], []
@@ -304,7 +305,7 @@ def garmin_sync(
                 # fitparse's own error, where there is one: the wrapper's
                 # message names a temporary file that is already gone.
                 unreadable.append(
-                    f"{summary.get('startTimeLocal', '')[:10]} "
+                    f"{compute.display_date(summary.get('startTimeLocal'))} "
                     f"{summary.get('activityName', '')} "
                     f"(Garmin activity {summary['activityId']}): "
                     f"{exc.__cause__ or exc}"

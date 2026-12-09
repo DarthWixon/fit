@@ -228,6 +228,17 @@ def _iso_week_key(date_iso: str) -> str:
     return f"{year}-W{week:02d}"
 
 
+def display_date(date_iso: str | None, year: bool = True) -> str:
+    """'2026-12-07' -> '07/12/2026', or '07/12' without the year: every date a
+    person reads. Files, JSON and anything echoed back as typed stay ISO. Here,
+    not in display.py, because planner.py builds its own explanations. A
+    missing date (an old PB without one) is blank."""
+    if not date_iso:
+        return ""
+    day = date.fromisoformat(date_iso[:10])
+    return day.strftime("%d/%m/%Y" if year else "%d/%m")
+
+
 def week_start(date_iso: str) -> date:
     """Monday of date_iso's ISO week. Public: training.py lays a plan's weekly
     cadence out from it."""

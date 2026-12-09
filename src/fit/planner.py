@@ -1364,7 +1364,10 @@ def derive_run_5k(recent: list[dict]) -> tuple[int, str] | None:
     best = _best_of_keys(pbs, ["fastest_5k_seconds", "fastest_5k_split_seconds"])
     if best:
         seconds, pb_date = best
-        return seconds, f"best recent 5k {_format_mmss(seconds)} ({pb_date})"
+        return (
+            seconds,
+            f"best recent 5k {_format_mmss(seconds)} ({compute.display_date(pb_date)})",
+        )
     runs = [
         a
         for a in recent
@@ -1378,7 +1381,8 @@ def derive_run_5k(recent: list[dict]) -> tuple[int, str] | None:
     pace = fastest["duration_seconds"] / fastest["distance_km"]
     return (
         round(pace * 5),
-        f"fastest recent run pace {_format_mmss(round(pace))}/km ({fastest.get('date')})",
+        f"fastest recent run pace {_format_mmss(round(pace))}/km "
+        f"({compute.display_date(fastest.get('date'))})",
     )
 
 
@@ -1456,7 +1460,8 @@ def derive_ride_watts(recent: list[dict]) -> tuple[int, str] | None:
         watts, best = max(windowed, key=lambda pair: pair[0])
         return (
             _round_to(watts * FTP_FROM_20MIN, 5),
-            f"95% of your best recent 20min power ({watts}W, {best.get('date')})",
+            f"95% of your best recent 20min power ({watts}W, "
+            f"{compute.display_date(best.get('date'))})",
         )
 
     rides = [
@@ -1472,7 +1477,8 @@ def derive_ride_watts(recent: list[dict]) -> tuple[int, str] | None:
     return (
         _round_to(best["avg_power"], 5),
         f"best whole-ride average of recent sustained rides "
-        f"({best['avg_power']}W, {best.get('date')}) — no 20min power recorded",
+        f"({best['avg_power']}W, {compute.display_date(best.get('date'))}) — no 20min "
+        "power recorded",
     )
 
 

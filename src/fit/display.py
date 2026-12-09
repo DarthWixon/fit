@@ -132,7 +132,7 @@ def render_history_table(activities: list[dict], n: int) -> None:
     for activity in recent:
         duration_seconds = activity.get("duration_seconds", 0) or 0
         table.add_row(
-            activity.get("date", ""),
+            compute.display_date(activity.get("date")),
             activity.get("type", ""),
             _format_volume(activity),
             _format_duration(duration_seconds),
@@ -173,7 +173,7 @@ def render_pbs_table(
         for key, value in collapsed.items():
             if key.endswith("_date"):
                 continue
-            pb_date = collapsed.get(_date_key_for(key), "")
+            pb_date = compute.display_date(collapsed.get(_date_key_for(key)))
             label, formatted = _format_pb_metric(key, value)
             table.add_row(activity_type, label, formatted, pb_date)
 
@@ -191,12 +191,13 @@ def _humanise_exercise(name: str) -> str:
 
 
 def _format_kg_with_date(value, pb_date: str | None) -> str:
-    """ "120kg (2026-08-01)". Both metrics carry their own date, so a shared
+    """ "120kg (01/08/2026)". Both metrics carry their own date, so a shared
     Date column would have to pick one."""
     if value is None:
         return "—"
     weight = f"{value:g}kg"
-    return f"{weight} [dim]({pb_date})[/dim]" if pb_date else weight
+    shown = compute.display_date(pb_date)
+    return f"{weight} [dim]({shown})[/dim]" if shown else weight
 
 
 def _render_strength_pbs_table(strength_pbs: dict, title: str) -> None:
@@ -512,7 +513,8 @@ def render_plan_pushed(plan: dict) -> None:
 
 def render_plan_scheduled(plan: dict) -> None:
     console.print(
-        f"Scheduled for {plan.get('scheduled_date')} — it will appear on that "
+        f"Scheduled for {compute.display_date(plan.get('scheduled_date'))} — it "
+        "will appear on that "
         "date in the Garmin Connect calendar on the watch's next sync"
     )
 
@@ -542,8 +544,9 @@ def render_training_plan(summary: dict, weeks: list[dict]) -> None:
         f"in {days} days" if days > 0 else "today" if days == 0 else f"{-days} days ago"
     )
     console.print(
-        f"{summary['weeks']} weeks from {summary['start_date']} · ends "
-        f"{summary['end_date']} ({when})"
+        f"{summary['weeks']} weeks from "
+        f"{compute.display_date(summary['start_date'], year=False)} · ends "
+        f"{compute.display_date(summary['end_date'], year=False)} ({when})"
     )
     console.print(
         f"{summary['completed']}/{summary['sessions']} sessions done · "
@@ -614,17 +617,19 @@ def render_training_sync_preview(sessions: list[dict]) -> None:
     """What sync is about to push, printed before it asks to go ahead."""
     console.print(
         f"[bold]About to push {len(sessions)} workout(s) to Garmin Connect[/bold] "
-        f"({sessions[0]['date']} to {sessions[-1]['date']}):"
+        f"({compute.display_date(sessions[0]['date'], year=False)} to "
+        f"{compute.display_date(sessions[-1]['date'], year=False)}):"
     )
     for session in sessions:
-        console.print(f"  {session['date']}  {session.get('workout_name', '')}")
+        day = compute.display_date(session["date"], year=False)
+        console.print(f"  {day}  {session.get('workout_name', '')}")
 
 
 def render_followed_other_session(mismatches: list[dict]) -> None:
     """Rides that ran another day's workout (training.followed_other_session)."""
 
     def day(iso: str) -> str:
-        return date.fromisoformat(iso).strftime("%d/%m")
+        return compute.display_date(iso, year=False)
 
     for m in mismatches:
         followed = m["followed"]

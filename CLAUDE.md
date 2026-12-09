@@ -31,6 +31,9 @@ for itself; the code holds its own API — don't look for function signatures he
   `open(path, "w")` on config, `pbs.json`, or an activity file.
 - Paths stored in dicts are **relative to the data dir**, never absolute.
 - **British English**, title case for table titles.
+- **Dates a person reads go through `compute.display_date`**: `07/12/2026`,
+  or `07/12` in the `train` views. Files, JSON, and a value echoed back as
+  the user must type it (YAML, `--schedule`) stay ISO.
 - Add helpers when a caller needs them, **not speculatively**, and delete one
   when it loses its last caller.
 - Keep the dependency footprint minimal. Check stdlib and existing deps first.
