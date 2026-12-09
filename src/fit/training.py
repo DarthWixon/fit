@@ -157,7 +157,7 @@ def parse_plan_spec(text: str) -> dict:
     yaml = _yaml()
     try:
         raw = yaml.safe_load(text)
-    except Exception as exc:  # yaml.YAMLError, but keep the import lazy-only
+    except yaml.YAMLError as exc:
         raise ValueError(f"could not parse the plan description: {exc}") from exc
 
     if not isinstance(raw, dict):
