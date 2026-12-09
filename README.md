@@ -225,8 +225,9 @@ git restore examples/data && git clean -fdq examples/data
 Code is formatted and linted with ruff (rules in `pyproject.toml`) and type
 checked with pyright in standard mode. `hooks/pre-commit` checks staged `.py`
 files with ruff, runs pyright over the whole project, and aborts the commit on
-any failure — it never reformats behind your back, so a commit contains exactly
-what you staged. Enable it once per clone:
+any failure, or when ruff or pyright isn't installed, since a check that can't
+run is not a pass. It never reformats behind your back, so a commit contains
+exactly what you staged. Enable it once per clone:
 
 ```bash
 git config core.hooksPath hooks
