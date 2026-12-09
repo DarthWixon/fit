@@ -41,9 +41,9 @@ RECENT_VOLUME_WEEKS = 8
 # The ramp is StrongLifts': every set done at the weight earns one increment
 # next session, a miss holds it, and the third miss running at one weight
 # resets it 10% lower. The increment is StrongLifts' default 2.5kg on every
-# lift but two. The deadlift takes 5kg: it is the heaviest lift and moves
+# lift but three. The deadlift takes 5kg: it is the heaviest lift and moves
 # fastest. The press takes 1kg: it is the lightest and stalls soonest on
-# 2.5kg jumps. Each lift's loads round to its own increment, so every weight
+# 2.5kg jumps. The lat pulldown takes 5kg because that is its stack's step. Each lift's loads round to its own increment, so every weight
 # is a whole kg or a multiple of 2.5kg — keep new increments to those.
 LIFT_INCREMENT_KG = {
     "deadlift": 5.0,
@@ -51,10 +51,10 @@ LIFT_INCREMENT_KG = {
     "bench_press": 2.5,
     "shoulder_press": 1.0,
     "row": 2.5,
-    # A cable stack, not a bar, but progressed the same way. 2.5kg because the
-    # stack's own step is unknown: on a 5kg stack, lift the next pin up and the
-    # progression carries on from what was lifted.
-    "lat_pulldown": 2.5,
+    # A cable stack, not a bar, but progressed the same way. 5kg because the
+    # machine's pins go up in 5kg: a smaller step would prescribe loads the
+    # stack cannot select.
+    "lat_pulldown": 5.0,
 }
 
 # StrongLifts' start for anyone who has lifted before: a weight you could lift

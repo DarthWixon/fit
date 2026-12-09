@@ -227,10 +227,9 @@ completion matching (`_lifts`).
 
 **The lat pulldown is progressed like a barbell lift**, 3x10 in workout A after
 the rows: vertical pulling for the pull-ups B builds towards, which the row
-and the negatives don't train. Its 2.5kg step is a guess at an unknown stack;
-on a 5kg stack you lift the next pin up and the progression carries on from
-what was lifted. With no history it starts from `FALLBACK_LIFT_E1RM_KG` (45kg,
-a ten-rep 35kg), replaced by the first logged session. Garmin files it as a
+and the negatives don't train. Its 5kg step is the machine's own pin spacing,
+so every prescribed load is one the stack can select. With no history it
+starts from `FALLBACK_LIFT_E1RM_KG` (45kg, a ten-rep 35kg), replaced by the first logged session. Garmin files it as a
 `PULL_UP` *variant* (`exerciseName` `LAT_PULLDOWN`), so `planner._GARMIN_VARIANTS`
 maps fit's name to that pair, and `importers.FIT_PULLDOWN_SUBTYPES` folds it
 back on import, from the FIT's `category_subtype` or Garmin's `name`. Left as
@@ -240,8 +239,9 @@ as a pull-up PB.
 **Every prescribed load is a whole kg or a multiple of 2.5kg.** Each lift rounds
 to its own increment in `LIFT_INCREMENT_KG`: StrongLifts' default 2.5kg, except
 the overhead press's 1kg (the lightest lift, which stalls soonest on 2.5kg
-jumps) and the deadlift's 5kg, so 5 reps at an off-step 87.5kg step to 95kg
-(halves round up), not 92.5kg. An increment must keep loads loadable: 1.25kg would prescribe
+jumps), the lat pulldown's 5kg (its stack's pin spacing) and the deadlift's
+5kg, so 5 reps at an off-step 87.5kg step to 95kg (halves round up), not
+92.5kg. An increment must keep loads loadable: 1.25kg would prescribe
 23.75kg, which the watch shows as 23.8 and no bar can hold. Rounding to the
 nearest loadable weight instead would make the ramp uneven — 67 + 2.5 lands on
 69 and 70 by turns. The e1RMs in `train show` are estimates, not bar weights,
