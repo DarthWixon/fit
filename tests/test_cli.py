@@ -151,6 +151,7 @@ def test_garmin_sync_deletes_only_finished_workouts(tmp_path, monkeypatch):
     monkeypatch.setattr(
         garmin, "delete_workout", lambda client, wid: deleted.append(wid)
     )
+    monkeypatch.setattr(garmin, "api_errors", lambda: (OSError,))
 
     result = CliRunner().invoke(cli.app, ["garmin-sync"])
     assert result.exit_code == 0, result.output

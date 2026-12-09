@@ -365,13 +365,16 @@ def _delete_finished_workouts(client, stored: dict | None, run_ids: set) -> list
     today = date_cls.today()
     failed = []
     deleted = 0
+    # Garmin's failures only: anything else is a bug, and recording it as
+    # delete_failed would stop that workout ever being retried.
+    errors = garmin.api_errors()
 
     for plan in planner.finished_plans(_load_plans(), today, run_ids):
         try:
             garmin.delete_workout(client, plan["garmin_workout_id"])
             plan["deleted"] = True
             deleted += 1
-        except Exception as exc:
+        except errors as exc:
             plan["delete_failed"] = str(exc)
             failed.append(f"{plan['workout_name']}: still in the library ({exc})")
         storage.write_plan(plan)
@@ -383,7 +386,7 @@ def _delete_finished_workouts(client, stored: dict | None, run_ids: set) -> list
                 garmin.delete_workout(client, entry["workout_id"])
                 entry["deleted"] = True
                 deleted += 1
-            except Exception as exc:
+            except errors as exc:
                 entry["delete_failed"] = str(exc)
                 failed.append(
                     f"{entry['date']} {entry.get('workout_name', '')}: "

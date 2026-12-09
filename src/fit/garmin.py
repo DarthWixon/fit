@@ -88,6 +88,19 @@ def unschedule_workout(client, scheduled_workout_id):
     return client.unschedule_workout(scheduled_workout_id)
 
 
+def api_errors() -> tuple[type[Exception], ...]:
+    """What a failed call to Garmin raises: garminconnect's own errors, or
+    requests' (OSError subclasses) when the network drops. For a caller that
+    records a failure rather than crashing on it, so a bug in fit still does."""
+    gc = _garminconnect()
+    return (
+        gc.GarminConnectConnectionError,
+        gc.GarminConnectTooManyRequestsError,
+        gc.GarminConnectAuthenticationError,
+        OSError,
+    )
+
+
 def delete_workout(client, workout_id):
     """Remove one workout from the Garmin library. Takes the *workout* id.
 
