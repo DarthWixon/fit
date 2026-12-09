@@ -289,53 +289,23 @@ def _garmin_exercise_name(entry: dict) -> str:
     return category.lower()
 
 
-def import_fit(path: str, max_heart_rate: int = 0) -> dict:
-    from fitparse import FitFile
-
-    # Parsed eagerly so a corrupt file fails here, naming itself: fitparse's
-    # own errors (ValueErrors) don't say which file, and a folder has many.
-    try:
-        fit_file = FitFile(path)
-        fit_file.parse()
-    except ValueError as exc:
-        raise ValueError(f"{path} is not a readable FIT file ({exc})") from exc
-
-    fields = next(_fit_messages(fit_file, "session"), None)
-    if fields is None:
-        raise ValueError(f"no session summary message found in {path}")
-
-    start_time = fields.get("start_time")
-    if start_time is None:
-        raise ValueError(f"no start_time found in {path}")
-
+def _fit_activity_type(fields: dict) -> str:
+    """fit's type for a FIT session message. Anything unrecognised is "run"."""
     raw_sport = fields.get("sport")
     if fields.get("sub_sport") in FIT_STRENGTH_SUB_SPORTS:
         # Before the sport map: a gym session's sport is "training", which that
         # map doesn't carry and would default to "run".
-        activity_type = "strength"
-    elif isinstance(raw_sport, str):
-        activity_type = FIT_SPORT_MAP.get(raw_sport.lower(), "run")
-    elif isinstance(raw_sport, int):
+        return "strength"
+    if isinstance(raw_sport, str):
+        return FIT_SPORT_MAP.get(raw_sport.lower(), "run")
+    if isinstance(raw_sport, int):
         # An undecoded enum arrives as a raw int.
-        activity_type = FIT_SPORT_CODE_MAP.get(raw_sport, "run")
-    else:
-        activity_type = "run"  # no sport field at all
+        return FIT_SPORT_CODE_MAP.get(raw_sport, "run")
+    return "run"  # no sport field at all
 
-    distance_m = fields.get("total_distance") or 0.0
-    duration_s = (
-        fields.get("total_timer_time") or fields.get("total_elapsed_time") or 0.0
-    )
 
-    activity = _base_activity(start_time, activity_type, distance_m / 1000, duration_s)
-    if fields.get("total_ascent") is not None:
-        activity["elevation_gain_m"] = round(fields["total_ascent"])
-    if fields.get("avg_heart_rate") is not None:
-        activity["avg_heart_rate"] = round(fields["avg_heart_rate"])
-    if fields.get("max_heart_rate") is not None:
-        activity["max_heart_rate"] = round(fields["max_heart_rate"])
-    if fields.get("avg_power") is not None:
-        activity["avg_power"] = round(fields["avg_power"])
-
+def _fit_points(fit_file: "FitFile", start_time: datetime) -> list[dict]:
+    """The transient point stream splits, power and HR zones are derived from."""
     points = []
     for record_fields in _fit_messages(fit_file, "record"):
         record_distance_m = record_fields.get("distance")
@@ -361,6 +331,45 @@ def import_fit(path: str, max_heart_rate: int = 0) -> dict:
                 "power": record_power,
             }
         )
+    return points
+
+
+def import_fit(path: str, max_heart_rate: int = 0) -> dict:
+    from fitparse import FitFile
+
+    # Parsed eagerly so a corrupt file fails here, naming itself: fitparse's
+    # own errors (ValueErrors) don't say which file, and a folder has many.
+    try:
+        fit_file = FitFile(path)
+        fit_file.parse()
+    except ValueError as exc:
+        raise ValueError(f"{path} is not a readable FIT file ({exc})") from exc
+
+    fields = next(_fit_messages(fit_file, "session"), None)
+    if fields is None:
+        raise ValueError(f"no session summary message found in {path}")
+
+    start_time = fields.get("start_time")
+    if start_time is None:
+        raise ValueError(f"no start_time found in {path}")
+
+    activity_type = _fit_activity_type(fields)
+    distance_m = fields.get("total_distance") or 0.0
+    duration_s = (
+        fields.get("total_timer_time") or fields.get("total_elapsed_time") or 0.0
+    )
+
+    activity = _base_activity(start_time, activity_type, distance_m / 1000, duration_s)
+    if fields.get("total_ascent") is not None:
+        activity["elevation_gain_m"] = round(fields["total_ascent"])
+    if fields.get("avg_heart_rate") is not None:
+        activity["avg_heart_rate"] = round(fields["avg_heart_rate"])
+    if fields.get("max_heart_rate") is not None:
+        activity["max_heart_rate"] = round(fields["max_heart_rate"])
+    if fields.get("avg_power") is not None:
+        activity["avg_power"] = round(fields["avg_power"])
+
+    points = _fit_points(fit_file, start_time)
 
     if activity_type == "strength":
         # No splits or power curve — no distance stream to sweep. HR zones still
