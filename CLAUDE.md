@@ -117,7 +117,6 @@ two keys.
         "start_date": "2026-11-04",
         "end_date": "2027-01-31",
         "days_per_week": [5, 6],
-        "targets": {},
     },  # the normalised description
     "created": "2026-11-03",
     "volume": {"start_scale": 0.6, "why": "..."},  # pinned at import
@@ -193,7 +192,7 @@ the plan — the StrongLifts rule: every set's reps done at the heaviest weight
 earns one increment, a miss holds the weight, and the third miss running at one
 weight resets it 10% lower. It judges what was *lifted*, not what was
 prescribed, so loading 65kg against a planned 62.5kg is judged at 65kg. Future
-sessions assume each one before them goes to plan, capped at the goal; a past
+sessions assume each one before them goes to plan; a past
 session shows what its history prescribed then. **Today's session is future
 until it is lifted** (`_judged`): counted as past on the morning, the next
 session repeated its load and every later one fell a step short, and a
@@ -222,7 +221,7 @@ warns that it is time to move on; the next stage is a `templates.py` edit. Rep
 counts are corrected **on the watch**: a later app correction disagrees with
 the FIT's reps, and `apply_garmin_exercise_sets` abandons its merge on exactly
 that. Only the loaded lifts in `LIFT_INCREMENT_KG` (the barbell five and the
-lat pulldown) get e1RM targets (`PLAN_LIFTS`) or identify a session for
+lat pulldown) get a starting e1RM (`PLAN_LIFTS`) or identify a session for
 completion matching (`_lifts`).
 
 **The lat pulldown is progressed like a barbell lift**, 3x10 in workout A after
@@ -520,7 +519,6 @@ start_date: 2026-11-04        # required
 end_date: 2027-01-31          # required; the plan's last day
 days_per_week: [5, 6]         # or 6 (the default); a range adds sessions later
 volume: 70                    # % of the opening week's riding; else measured
-targets: {squat_goal_kg: 105} # e1RM goal per lift; else what the plan can reach
 ```
 
 **PyYAML is YAML 1.1 and `parse_plan_spec` defends against its coercions**: an
@@ -568,15 +566,15 @@ still filling up); and no history means *unknown*, not untrained, so the plan
 stands. It applies fully in week 1 and interpolates back to the plan's own level
 by the last week.
 
-### Lift targets
+### Lift starting points
 
-`derive_targets` gives each lift a `current` e1RM, measured from the recent
-window (thrown out, with its `why`, outside `PLAUSIBLE_LIFT_E1RM_KG`) else
-`FALLBACK_LIFT_E1RM_KG`, and a `goal`. The goal cannot be measured — it's a
-decision about the future — so the description wins, else where the
-progression gets to by the last session. A goal further off than the plan is
-long is **capped and warned about**; one the plan reaches early holds the lift
-there from then on.
+`derive_starting_e1rms` gives each lift the e1RM its progression starts from,
+measured from the recent window (thrown out outside `PLAUSIBLE_LIFT_E1RM_KG`)
+else `FALLBACK_LIFT_E1RM_KG`. **There are no goals**: a lift climbs for as
+long as the plan runs and its sessions succeed. Goals (a `targets:` key that
+capped each lift, and a projected end e1RM in `train show`) were removed on
+2026-12-09 as unread; an old `plan.json` may still carry `"targets": {}` in its
+spec, which nothing reads.
 
 ### Sync and the ledger
 

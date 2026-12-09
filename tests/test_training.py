@@ -27,7 +27,6 @@ def _plan(text=PLAN, activities=None, volume=None):
 def test_parse_plan_spec_defaults():
     spec = training.parse_plan_spec(PLAN)
     assert spec["days_per_week"] == templates.DAYS_PER_WEEK
-    assert spec["targets"] == {}
     assert "volume" not in spec
 
 
@@ -41,8 +40,7 @@ def test_parse_plan_spec_defaults():
         PLAN + "days_per_week: 9\n",
         PLAN + "days_per_week: [6, 5]\n",  # frequency only builds
         PLAN + "days_per_week: true\n",
-        PLAN + "targets: {curl_goal_kg: 40}\n",
-        PLAN + "targets: {squat_goal_kg: 900}\n",
+        PLAN + "targets: {squat_goal_kg: 120}\n",  # goals were removed
         "- a list\n",
         "start_date: [unclosed\n",
     ],
@@ -55,10 +53,9 @@ def test_parse_plan_spec_rejects(text):
 def test_parse_plan_spec_survives_yaml_coercion():
     """PyYAML is YAML 1.1: an unquoted date resolves to datetime.date. It must
     land on the same normalised value as its quoted form."""
-    unquoted = training.parse_plan_spec(PLAN + "targets: {squat_goal_kg: 120}\n")
+    unquoted = training.parse_plan_spec(PLAN)
     quoted = training.parse_plan_spec(
         "start_date: '2026-08-24'\nend_date: '2026-11-15'\n"
-        "targets: {squat_goal_kg: 120.0}\n"
     )
     assert unquoted == quoted
     assert unquoted["start_date"] == "2026-08-24"
@@ -358,31 +355,6 @@ def test_bodyweight_reps_rise_on_every_set_done_and_stop_at_the_cap():
     assert next_pull_ups([did(9, 9, 9)] * 4) == 5
 
 
-def test_a_goal_further_off_than_the_plan_is_long_is_capped_and_warned():
-    """Better to say the timeline doesn't reach than to prescribe a curve
-    nobody could lift."""
-    plan = _plan(PLAN + "targets: {deadlift_goal_kg: 300}\n")
-    loads = [
-        e["target_weight_kg"]
-        for s in plan["sessions"]
-        if s["sport"] == "strength"
-        for e in s["params"]["exercises"]
-        if e["exercise"] == "deadlift"
-    ]
-    steps = [b - a for a, b in pairwise(loads)]
-    assert max(steps) <= training.lift_increment("deadlift")
-    assert loads[-1] < training.working_weight_from_1rm(300, 5, 2.5)
-    assert any("deadlift" in w for w in plan["warnings"])
-
-
-def test_an_underived_goal_is_what_the_plans_length_can_deliver():
-    plan = _plan()
-    for entry in plan["targets"].values():
-        assert entry["goal_e1rm_kg"] > entry["current_e1rm_kg"]
-    # Derived, so it can never trip its own warning.
-    assert not plan["warnings"]
-
-
 def test_working_weight_round_trips_through_the_e1rm_formula():
     """The PB table and the plan must agree about the same set — both go
     through compute.estimated_1rm, one of them backwards."""
@@ -430,7 +402,7 @@ def test_re_deriving_strength_moves_load_but_never_sets_or_reps():
     assert [x[3] for x in lifts(strong)] != [x[3] for x in lifts(weak)]
     # StrongLifts' start for a returning lifter: the ten-rep weight, not the
     # five, since five sets of a 5RM fail by the second.
-    e1rm = strong["targets"]["squat"]["current_e1rm_kg"]
+    e1rm = compute.estimated_1rm(150.0, 3)
     assert _squats(strong)[0][1] == training.working_weight_from_1rm(e1rm, 10, 2.5)
 
 

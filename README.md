@@ -125,8 +125,6 @@ start_date: 2026-11-04
 end_date: 2027-01-31
 days_per_week: [5, 6]      # optional: open with Thu/Sun rides, add Saturday later
 volume: 70                 # optional: % of the opening week's riding
-targets:                   # optional: e1RM goal per lift
-  squat_goal_kg: 105
 ```
 
 ```bash
@@ -156,9 +154,6 @@ miss reps and the weight stays; miss three sessions running at one weight and it
 you could lift ten times — StrongLifts' start for anyone who has lifted before.
 There are no deload weeks and no tests. Pull-ups add a rep instead of weight, up
 to three sets of five; past that, slow the drop rather than adding reps.
-
-A lift with a goal stops at it; without one, `fit train show` says where the
-plan will get to.
 
 ### Riding
 

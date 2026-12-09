@@ -87,8 +87,8 @@ FALLBACK_LIFT_E1RM_KG = {
 _SCALED_SPORTS = sorted({s["sport"] for s in WEEKLY_SESSIONS if s["scale"]})
 
 # Loaded lifts the plan prescribes (the barbell five and the lat pulldown), in
-# first-appearance order. Bodyweight work carries no load, so no e1RM target
-# either.
+# first-appearance order. Bodyweight work carries no load, so no e1RM to
+# start from either.
 PLAN_LIFTS = list(
     dict.fromkeys(
         e["exercise"]
@@ -101,8 +101,7 @@ PLAN_LIFTS = list(
 
 # --- description parsing --------------------------------------------------
 
-_SPEC_KEYS = {"start_date", "end_date", "days_per_week", "volume", "targets"}
-_TARGET_KEYS = {f"{lift}_goal_kg" for lift in PLAN_LIFTS}
+_SPEC_KEYS = {"start_date", "end_date", "days_per_week", "volume"}
 
 _YAML_INSTALL_HINT = (
     "fit train import needs the optional 'pyyaml' dependency.\n"
@@ -140,17 +139,6 @@ def _as_int(value: object, field: str, low: int, high: int) -> int:
     return value
 
 
-def _as_weight(value: object, field: str) -> float:
-    """Kilograms. Floats allowed (a half-kilo is a real plate); bools rejected,
-    since YAML 1.1 hands them through as 1/0."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{field}: expected a weight in kg, got {value!r}")
-    low, high = PLAUSIBLE_LIFT_E1RM_KG
-    if not low <= value <= high:
-        raise ValueError(f"{field}: expected {low:g}-{high:g}kg, got {value}")
-    return float(value)
-
-
 def parse_plan_spec(text: str) -> dict:
     """YAML description -> normalised spec. start_date and end_date are
     required; the full form is in examples/training-plan.yaml."""
@@ -181,7 +169,6 @@ def parse_plan_spec(text: str) -> dict:
         "start_date": start_date,
         "end_date": end_date,
         "days_per_week": DAYS_PER_WEEK,
-        "targets": {},
     }
 
     if "days_per_week" in raw:
@@ -207,20 +194,6 @@ def parse_plan_spec(text: str) -> dict:
     if "volume" in raw:
         # Percent of the plan's opening week; else measured from history.
         spec["volume"] = _as_int(raw["volume"], "volume", 40, 150)
-
-    if "targets" in raw:
-        targets = raw["targets"]
-        if not isinstance(targets, dict):
-            raise ValueError("targets: expected a mapping, e.g. {squat_goal_kg: 120}")
-        unknown_targets = set(targets) - _TARGET_KEYS
-        if unknown_targets:
-            raise ValueError(
-                f"targets: unknown key(s) {', '.join(sorted(unknown_targets))} — "
-                f"valid: {', '.join(sorted(_TARGET_KEYS))}"
-            )
-        spec["targets"] = {
-            key: _as_weight(value, f"targets.{key}") for key, value in targets.items()
-        }
 
     return spec
 
@@ -333,58 +306,22 @@ def next_rep_target(history: list[dict], sets: int, start_reps: int, cap: int) -
     return level
 
 
-def derive_lift_target(recent: list[dict], exercise: str) -> dict:
-    """{"value", "why"}: the best e1RM in recent training, or None with the
-    reason. A reading outside PLAUSIBLE_LIFT_E1RM_KG is thrown out rather than
-    silently swapped for a default."""
-    strength = [a for a in recent if a.get("type") == "strength"]
-    lift = compute.all_personal_bests(strength).get("strength", {}).get(exercise, {})
-    value = lift.get("best_e1rm_kg")
-    if not value:
-        return {"value": None, "why": "no recent history to derive from"}
-    seen = lift.get("best_e1rm_date", "")
-    where = f" ({seen})" if seen else ""
-    why = f"best {exercise.replace('_', ' ')} e1RM in training{where}"
-    low, high = PLAUSIBLE_LIFT_E1RM_KG
-    if not low <= value <= high:
-        return {
-            "value": None,
-            "why": f"{why} gave {value:g}kg, outside the plausible "
-            f"{low:g}–{high:g}kg — ignored",
-        }
-    return {"value": value, "why": why}
-
-
-def derive_targets(spec: dict, activities: list[dict], reference: date) -> dict:
-    """{lift: {current_e1rm_kg, why, goal_e1rm_kg, goal_from}} — where each
-    lift starts and where the plan aims it.
-
-    `current` is measured from recent history, else FALLBACK_LIFT_E1RM_KG.
-    `goal` cannot be measured — it is a decision about the future — so the
-    description wins, else _progress_barbell fills in where the progression gets
-    to."""
+def derive_starting_e1rms(activities: list[dict], reference: date) -> dict:
+    """{lift: e1RM kg} each lift's progression starts from: the best in recent
+    training, else FALLBACK_LIFT_E1RM_KG. A reading outside
+    PLAUSIBLE_LIFT_E1RM_KG is thrown out rather than trusted."""
     recent = planner.recent_activities(activities, reference)
-    goals = spec.get("targets", {})
-    targets = {}
+    strength = [a for a in recent if a.get("type") == "strength"]
+    bests = compute.all_personal_bests(strength).get("strength", {})
+    low, high = PLAUSIBLE_LIFT_E1RM_KG
+    starts = {}
     for lift in PLAN_LIFTS:
-        derived = derive_lift_target(recent, lift)
-        if derived["value"] is not None:
-            entry = {
-                "current_e1rm_kg": round(derived["value"], 2),
-                "why": derived["why"],
-            }
-        else:
-            entry = {
-                "current_e1rm_kg": FALLBACK_LIFT_E1RM_KG[lift],
-                "why": f"default — {derived['why']}",
-            }
-        if f"{lift}_goal_kg" in goals:
-            entry["goal_e1rm_kg"] = goals[f"{lift}_goal_kg"]
-            entry["goal_from"] = "set in the plan description"
-            # Yours, not a projection: train show must not label it a ceiling.
-            entry["goal_set"] = True
-        targets[lift] = entry
-    return targets
+        value = bests.get(lift, {}).get("best_e1rm_kg")
+        if value is None or not low <= value <= high:
+            starts[lift] = FALLBACK_LIFT_E1RM_KG[lift]
+            continue
+        starts[lift] = round(value, 2)
+    return starts
 
 
 def _iso_week(iso_date: str) -> tuple:
@@ -417,21 +354,16 @@ def _judged(session_date: str, today: str, history: list[dict]) -> bool:
 
 def _progress_barbell(
     sessions: list[dict],
-    targets: dict,
+    starts: dict,
     lifting: list[dict],
     start_date: str,
     today: str,
-) -> tuple[dict, list[str]]:
+) -> None:
     """Set every barbell load from next_working_weight, in place on the
-    sessions expand_plan has just built; returns (targets with every goal
-    filled in, warnings). `targets` itself is left alone. A past session shows
-    what its history prescribed then; a future one assumes each session before
-    it goes to plan, capped at the goal."""
-    filled = {}
-    warnings = []
-    for lift, given in targets.items():
-        entry = dict(given)
-        filled[lift] = entry
+    sessions expand_plan has just built. A past session shows what its history
+    prescribed then; a future one assumes each session before it goes to
+    plan."""
+    for lift, start_e1rm in starts.items():
         planned = [
             (s, exercise)
             for s in sessions
@@ -446,42 +378,19 @@ def _progress_barbell(
         history = _lift_history(lift, lifting, start_date, today)
 
         start = working_weight_from_1rm(
-            entry["current_e1rm_kg"], max(reps, STRENGTH_START_REPS), increment
+            start_e1rm, max(reps, STRENGTH_START_REPS), increment
         )
 
         now = next_working_weight(history, sets, reps, increment, start)
-        future = sum(1 for s, _ in planned if not _judged(s["date"], today, history))
-        reached = now + increment * max(future - 1, 0)
-        if "goal_e1rm_kg" in entry:
-            cap = max(
-                working_weight_from_1rm(entry["goal_e1rm_kg"], reps, increment), now
-            )
-            if reached < cap:
-                warnings.append(
-                    f"{lift.replace('_', ' ')}: reaching "
-                    f"{entry['goal_e1rm_kg']:.0f}kg needs more than "
-                    f"{increment:g}kg a session over this plan — it will get to "
-                    f"about {compute.estimated_1rm(reached, reps):.0f}kg. Start "
-                    "earlier, or aim lower."
-                )
-        else:
-            cap = reached
-            entry["goal_e1rm_kg"] = compute.estimated_1rm(reached, reps)
-            entry["goal_from"] = (
-                f"one {increment:g}kg step per session — what this plan's length "
-                "can deliver"
-            )
-
         ahead = 0
         for session, exercise in planned:
             if _judged(session["date"], today, history):
                 done = [h for h in history if h["date"] < session["date"]]
                 level = next_working_weight(done, sets, reps, increment, start)
             else:
-                level = min(now + increment * ahead, cap)
+                level = now + increment * ahead
                 ahead += 1
             exercise["target_weight_kg"] = _round_to_plates(level, increment)
-    return filled, warnings
 
 
 def _progress_bodyweight(
@@ -613,7 +522,7 @@ def _build_session(
 def expand_plan(
     spec: dict, activities: list[dict], reference: date, volume: dict | None = None
 ) -> dict:
-    """The engine: spec + history -> the full plan dict (metadata, targets, and
+    """The engine: spec + history -> the full plan dict (metadata and
     a flat list of dated sessions, oldest first). reference is today.
 
     Nothing here is persisted — `fit train` re-runs this on every command, so
@@ -668,14 +577,14 @@ def expand_plan(
         (a for a in activities if a.get("type") == "strength" and a.get("date")),
         key=lambda a: a["date"],
     )
-    targets, warnings = _progress_barbell(
+    _progress_barbell(
         sessions,
-        derive_targets(spec, activities, reference),
+        derive_starting_e1rms(activities, reference),
         lifting,
         spec["start_date"],
         today,
     )
-    warnings += _progress_bodyweight(sessions, lifting, spec["start_date"], today)
+    warnings = _progress_bodyweight(sessions, lifting, spec["start_date"], today)
     for session in sessions:
         if session["sport"] == "strength":
             session["workout_name"] = planner.workout_name(
@@ -688,7 +597,6 @@ def expand_plan(
         "weeks": weeks,
         "created": reference.isoformat(),
         "spec": spec,
-        "targets": targets,
         "volume": {"start_scale": round(start_scale, 3), "why": volume_why},
         "days_per_week": {"start": low_days, "end": high_days},
         "warnings": warnings,
@@ -783,7 +691,6 @@ def plan_summary(plan: dict, today: date) -> dict:
             1 for s in sessions if s.get("pushed") and not s.get("deleted")
         ),
         "stale": sum(1 for s in sessions if s.get("stale")),
-        "targets": plan.get("targets", {}),
         "volume": plan.get("volume", {}),
         "warnings": plan.get("warnings", []),
     }

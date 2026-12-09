@@ -15,12 +15,3 @@ days_per_week: [5, 6]
 # average weekly riding over the last 8 weeks and sizes the opening week to
 # match, converging back to the plan's own level by the end.
 # volume: 70
-
-# Optional. An e1RM goal per lift; each lift stops progressing when it gets
-# there. Without one, the lift climbs for the whole plan.
-# targets:
-#   squat_goal_kg: 105
-#   bench_press_goal_kg: 50
-#   deadlift_goal_kg: 130
-#   shoulder_press_goal_kg: 42
-#   row_goal_kg: 60
