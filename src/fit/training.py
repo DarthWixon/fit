@@ -390,6 +390,17 @@ def _lift_history(
     ]
 
 
+def _judged(session_date: str, today: str, history: list[dict]) -> bool:
+    """Is this session behind us, so that it shows what its history prescribed
+    rather than an assumption? Today's counts only once it is lifted: before
+    that it is still ahead, and treating it as past made the next session
+    repeat its load and every later one fall a step short — which a refresh
+    that morning would then have pushed."""
+    if session_date < today:
+        return True
+    return session_date == today and any(h["date"] == today for h in history)
+
+
 def _progress_barbell(
     sessions: list[dict],
     targets: dict,
@@ -425,7 +436,7 @@ def _progress_barbell(
         )
 
         now = next_working_weight(history, sets, reps, increment, start)
-        future = sum(1 for s, _ in planned if s["date"] > today)
+        future = sum(1 for s, _ in planned if not _judged(s["date"], today, history))
         reached = now + increment * max(future - 1, 0)
         if "goal_e1rm_kg" in entry:
             cap = max(
@@ -449,7 +460,7 @@ def _progress_barbell(
 
         ahead = 0
         for session, exercise in planned:
-            if session["date"] <= today:
+            if _judged(session["date"], today, history):
                 done = [h for h in history if h["date"] < session["date"]]
                 level = next_working_weight(done, sets, reps, increment, start)
             else:
@@ -487,7 +498,7 @@ def _progress_bodyweight(
             )
         ahead = 0
         for session, exercise in planned:
-            if session["date"] <= today:
+            if _judged(session["date"], today, history):
                 done = [h for h in history if h["date"] < session["date"]]
                 exercise["reps"] = next_rep_target(done, sets, start, cap)
                 continue

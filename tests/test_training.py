@@ -396,6 +396,19 @@ def test_each_session_gets_its_own_exercise_dicts():
     assert len({w for _, w in _squats(_plan())}) > 1
 
 
+def test_a_session_due_today_is_still_ahead_until_it_is_lifted():
+    """On the morning of a session it is not yet history. Counting it as past
+    made the next session repeat its load and every later one fall a step
+    short, and a refresh that morning pushed them so."""
+    before = _squats(_plan())  # REFERENCE is the plan's first lifting day
+    assert before[0][0] == REFERENCE.isoformat()
+    assert before[1][1] == before[0][1] + 2.5
+
+    lifted = _plan(activities=[_lifted(before[0][0], "squat", 5, before[0][1], 5)])
+    # Once lifted, the next session builds on what was lifted.
+    assert _squats(lifted)[1][1] == before[0][1] + 2.5
+
+
 def test_re_deriving_strength_moves_load_but_never_sets_or_reps():
     def lifts(plan):
         return [

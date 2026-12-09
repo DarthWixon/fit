@@ -191,7 +191,10 @@ earns one increment, a miss holds the weight, and the third miss running at one
 weight resets it 10% lower. It judges what was *lifted*, not what was
 prescribed, so loading 65kg against a planned 62.5kg is judged at 65kg. Future
 sessions assume each one before them goes to plan, capped at the goal; a past
-session shows what its history prescribed then. Every session lifted inside the
+session shows what its history prescribed then. **Today's session is future
+until it is lifted** (`_judged`): counted as past on the morning, the next
+session repeated its load and every later one fell a step short, and a
+`refresh` before training pushed them so (found 2026-12-09). Every session lifted inside the
 plan's dates is judged, and **a skipped session does not advance**: no record,
 no step. A schedule-based ramp (today's best e1RM plus a step per week) would
 count success twice — every good session raises the base *and* the week count
