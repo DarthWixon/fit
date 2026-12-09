@@ -190,7 +190,7 @@ def _humanise_exercise(name: str) -> str:
     return name.replace("_", " ").capitalize()
 
 
-def _format_kg_with_date(value, pb_date: str | None) -> str:
+def _format_kg_with_date(value: float | None, pb_date: str | None) -> str:
     """ "120kg (01/08/2026)". Both metrics carry their own date, so a shared
     Date column would have to pick one."""
     if value is None:

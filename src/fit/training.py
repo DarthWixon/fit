@@ -17,6 +17,7 @@ import math
 import statistics
 from collections.abc import Sequence
 from datetime import date, timedelta
+from types import ModuleType
 
 from fit import compute, planner
 from fit.templates import DAYS_PER_WEEK, TITLE, WEEKLY_RAMP_PCT, WEEKLY_SESSIONS
@@ -109,7 +110,7 @@ _YAML_INSTALL_HINT = (
 )
 
 
-def _yaml():
+def _yaml() -> ModuleType:
     """Lazy: only `train import` parses YAML; show/sync/clear read stored JSON."""
     try:
         import yaml
@@ -118,7 +119,7 @@ def _yaml():
     return yaml
 
 
-def _as_date_string(value, field: str) -> str:
+def _as_date_string(value: object, field: str) -> str:
     """Normalise to 'YYYY-MM-DD'. YAML 1.1 resolves an unquoted date to a
     datetime.date, so accept both and route text through parse_schedule_date."""
     if isinstance(value, date):
@@ -131,7 +132,7 @@ def _as_date_string(value, field: str) -> str:
         raise ValueError(f"{field}: {exc}") from exc
 
 
-def _as_int(value, field: str, low: int, high: int) -> int:
+def _as_int(value: object, field: str, low: int, high: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(f"{field}: expected a whole number, got {value!r}")
     if not low <= value <= high:
@@ -139,7 +140,7 @@ def _as_int(value, field: str, low: int, high: int) -> int:
     return value
 
 
-def _as_weight(value, field: str) -> float:
+def _as_weight(value: object, field: str) -> float:
     """Kilograms. Floats allowed (a half-kilo is a real plate); bools rejected,
     since YAML 1.1 hands them through as 1/0."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -834,7 +835,7 @@ def apply_pushed(sessions: list[dict], pushed: list[dict]) -> list[dict]:
     return out
 
 
-def ledger_entry(session: dict, workout_id, schedule_id) -> dict:
+def ledger_entry(session: dict, workout_id: int, schedule_id: int | None) -> dict:
     """One ledger row: the identity, the ids, and exactly what was sent."""
     return {
         "date": session["date"],

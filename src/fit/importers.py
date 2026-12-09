@@ -6,6 +6,7 @@ on-disk state.
 """
 
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -116,7 +117,10 @@ def _compute_splits(activity_type: str, points: list[dict]) -> dict:
 
 
 def _base_activity(
-    start_time, activity_type: str, distance_km: float, duration_seconds: float
+    start_time: datetime,
+    activity_type: str,
+    distance_km: float,
+    duration_seconds: float,
 ) -> dict:
     """The always-present fields. Activities imported before FIT became the
     only format may carry "source": "strava"; every new one is "garmin"."""
@@ -157,14 +161,14 @@ def _attach_hr_zones(activity: dict, points: list[dict], max_heart_rate: int) ->
 # --- FIT ------------------------------------------------------------------------------
 
 
-def _first(value):
+def _first(value: object) -> object:
     """A real watch array-encodes set fields; fitparse's scalar path doesn't."""
     if isinstance(value, (list, tuple)):
         return value[0] if value else None
     return value
 
 
-def _fit_exercise_name(category, subtype=None) -> str:
+def _fit_exercise_name(category: object, subtype: object = None) -> str:
     """Exercise name from a `set` message's category: unwrap the array a real
     watch writes, resolve via FIT_EXERCISE_CATEGORY_MAP, take a scalar string
     as-is. An unmapped code becomes "unknown_<int>" — kept, so the session's

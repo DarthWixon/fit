@@ -4,6 +4,7 @@ import tempfile
 from datetime import date as date_cls
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import typer
 
@@ -16,6 +17,10 @@ from fit import (
     storage,
     training,
 )
+
+if TYPE_CHECKING:
+    # For annotations only: garminconnect is an optional extra.
+    from garminconnect import Garmin
 
 app = typer.Typer()
 
@@ -356,7 +361,9 @@ def garmin_sync(
         raise typer.Exit(code=1)
 
 
-def _delete_finished_workouts(client, stored: dict | None, run_ids: set) -> list[str]:
+def _delete_finished_workouts(
+    client: "Garmin", stored: dict | None, run_ids: set
+) -> list[str]:
     """Take finished workouts out of the Garmin library, so they leave the
     watch on its next sync: `fit plan`'s and the training plan's. Each is tried
     once — a failure is recorded on its file and reported, not retried, so
@@ -416,7 +423,7 @@ def _prompt_params(specs: list[dict]) -> dict:
     return params
 
 
-def _prompt_optional_value(spec: dict, default: str):
+def _prompt_optional_value(spec: dict, default: str) -> object:
     """Blank -> None, which is how a repeated group knows it is finished."""
     while True:
         raw = str(typer.prompt(spec["label"], default=default)).strip()
@@ -592,7 +599,7 @@ def _show_plan(plan: dict, weeks: int | None) -> None:
     display.render_training_plan(training.plan_summary(plan, date_cls.today()), grouped)
 
 
-def _login_or_exit():
+def _login_or_exit() -> "Garmin":
     try:
         return garmin.login()
     except garmin.GarminAuthError as exc:

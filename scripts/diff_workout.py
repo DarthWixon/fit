@@ -39,10 +39,13 @@ as a prompt to eyeball the raw dicts, not a hard failure.
 import argparse
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 
-def _diff(sent, stored, path=""):
+def _diff(
+    sent: object, stored: object, path: str = ""
+) -> Iterator[tuple[str, object, object]]:
     """Yield (path, sent_value, stored_value_or_sentinel) for every leaf in
     `sent` that is missing from or unequal in `stored`. One-directional:
     extra keys present only in `stored` are ignored."""
@@ -74,24 +77,24 @@ def _diff(sent, stored, path=""):
 
 
 class _Missing:
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "<missing>"
 
 
 _MISSING = _Missing()
 
 
-def _values_match(sent, stored) -> bool:
+def _values_match(sent: object, stored: object) -> bool:
     """Equality that tolerates Garmin echoing our numbers back as int<->float
     or as a stringified number, which is not real schema drift."""
     if sent == stored:
         return True
     if isinstance(sent, (int, float)) and isinstance(stored, (int, float)):
         return abs(sent - stored) < 1e-6
-    if isinstance(sent, (int, float)):
+    if isinstance(sent, (int, float)) and isinstance(stored, str):
         try:
             return abs(float(stored) - sent) < 1e-6
-        except (TypeError, ValueError):
+        except ValueError:
             return False
     return False
 

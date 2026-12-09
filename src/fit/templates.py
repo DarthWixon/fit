@@ -28,7 +28,7 @@ def _session(
     priority: int,
     scale: dict | None = None,
     week_parity: int | None = None,
-    **params,
+    **params: object,
 ) -> dict:
     """One weekly session.
 

@@ -31,17 +31,22 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from garminconnect import Garmin
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 
-def _login():
+def _login() -> tuple[ModuleType, "Garmin"]:
     from fit import garmin
 
     return garmin, garmin.login()
 
 
-def _list_workouts(garmin, client, limit: int) -> int:
+def _list_workouts(garmin: ModuleType, client: "Garmin", limit: int) -> int:
     """Recent workouts, newest first, as (id, sport, name) lines.
 
     garmin.py has no list-workouts wrapper — nothing in fit needs one, and
