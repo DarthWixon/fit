@@ -367,23 +367,21 @@ planner.py's docstring — keep both current):
 | `strength` warmup ramp | 2026-10-13 | lift `category` *and* `weightValue` together on a `warmup` step; a dated 63-char name kept |
 | `cycle`/`endurance` | 2026-11-03 | the plan's Thursday ride: an untargeted one-step timed ride |
 | `strength` workout B | 2026-11-03 | a strength step's `exerciseName` (the pull-ups' `JUMPING_PULL_UPS`); a dated 94-char name kept |
+| `strength` workout A | 2026-12-09 | the bare `ROW` category; a loaded variant step (`PULL_UP` + `LAT_PULLDOWN` with `weightValue` 35) |
 
 **Still unverified: `run` easy/long and `swim` continuous.** They pair a
 `pace.zone` proven *nested* with a top-level position proven *with power*
 (`cycle`/`long`); that exact combination has not been sent. Low risk, not zero.
 Diff one when one is next pushed, then update both tables.
 
-**Also unverified:** the `ROW` category, which only workout A carries — diff
-one after its first push. The plan's lifting sessions carry a short `name`
-param (`SL A - Bench + Row`, `SL B - Press + DL`) that the builder uses over its
-generated list; a `fit plan` lift still lists its exercises and loads, and a
-dated one past 94 characters is unproven. `cycle`/`intervals` with `sets` (sibling
-`RepeatGroupDTO`s with a timed `recovery` between) has not been sent either.
+**Also unverified:** a dated strength name past 94 characters. The plan's
+lifting sessions carry a short `name` param (`SL A - Bench + Row`,
+`SL B - Press + DL`) that the builder uses over its generated list, but a
+`fit plan` lift still lists its exercises and loads. `cycle`/`intervals` with
+`sets` (sibling `RepeatGroupDTO`s with a timed `recovery` between) has not been
+sent either.
 The barbell row has no Garmin variant: the only barbell one in the FIT profile
 is reverse-grip. So, like the other four lifts, it goes as the bare category.
-The lat pulldown's `PULL_UP` + `LAT_PULLDOWN` with a `weightValue` is unsent
-too: the pull-ups proved a variant name survives, not a load beside one. Diff
-workout A after its first push with it.
 
 **Strength's sport `displayOrder` is 3, not the 4 its dump showed.** Every
 strength push comes back stored as 3 (seen 2026-10-13), so fit sends 3 and the

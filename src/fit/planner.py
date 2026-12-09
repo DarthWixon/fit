@@ -21,10 +21,12 @@ Verified by live round-trip (scripts/diff_workout.py):
   cycle/endurance        2026-11-03  untargeted one-step timed ride
   strength 5x5 + pull-up 2026-11-03  a strength step's exerciseName
                                      (JUMPING_PULL_UPS); dated 94-char name
+  strength workout A     2026-12-09  bare ROW category; a loaded variant step
+                                     (PULL_UP + LAT_PULLDOWN, weightValue 35)
 Still unverified: run easy/long and swim continuous, which pair a
 nested-proven pace.zone with a power-proven top-level position.
-Also unverified: cycle/intervals with `sets` (sibling repeat groups), the ROW
-category, and dated strength names past 94 chars (a `fit plan` lift listing
+Also unverified: cycle/intervals with `sets` (sibling repeat groups), and
+dated strength names past 94 chars (a `fit plan` lift listing
 many exercises; the training plan's own sessions are named short).
 Re-run the diff after first pushing any unverified combo, and update this.
 """
