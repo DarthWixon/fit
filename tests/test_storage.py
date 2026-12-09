@@ -98,7 +98,11 @@ def test_corrupt_files_warn_for_activities_and_drop_silently_for_plans(
     storage.write_plan(first)
     storage.write_plan(second)
     (storage.plans_dir() / "bad.json").write_text("{not json")
-    assert storage.read_plans() == [first, second]
+    plans, warnings = storage.read_plans_with_warnings()
+    assert plans == [first, second]
+    # Skipped, but said: a plan garmin-sync can't read is a workout it can't
+    # delete.
+    assert len(warnings) == 1 and "bad.json" in warnings[0]
 
     # And the third case: no training plan yet reads as None, not an
     # exception — cli._stored_plan prints its own message on that.

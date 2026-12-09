@@ -126,17 +126,19 @@ def write_plan(plan: dict) -> None:
     _write_json_atomic(plans_dir() / f"{plan['id']}.json", plan)
 
 
-def read_plans() -> list[dict]:
-    """Saved plans, silently skipping corrupt files: a lost plan only drops out
-    of the rep-progression defaults."""
+def read_plans_with_warnings() -> tuple[list[dict], list[str]]:
+    """Saved plans + a warning per corrupt file, as read_activities_with_warnings.
+    Not silent: garmin-sync deletes finished workouts by what the plans record,
+    so a plan that can't be read is a workout left on the watch."""
     plans = []
+    warnings = []
     for file_path in sorted(plans_dir().glob("*.json")):
         try:
             with open(file_path) as f:
                 plans.append(json.load(f))
-        except (json.JSONDecodeError, OSError):
-            continue
-    return plans
+        except (json.JSONDecodeError, OSError) as exc:
+            warnings.append(f"skipping corrupt plan file {file_path}: {exc}")
+    return plans, warnings
 
 
 def training_plan_path() -> Path:
@@ -154,7 +156,7 @@ def write_training_plan(plan: dict) -> None:
 
 def read_training_plan() -> dict | None:
     """The active plan, or None. A corrupt file raises rather than being
-    skipped (cf. read_plans): this is the whole feature's state, and losing it
+    skipped (cf. read_plans_with_warnings): this is the whole feature's state, and losing it
     silently would make `train clear` unschedule nothing yet report success."""
     return _read_json(training_plan_path(), default=None)
 

@@ -35,6 +35,13 @@ def _load_activities() -> list[dict]:
     return activities
 
 
+def _load_plans() -> list[dict]:
+    """`fit plan`'s saved workouts, surfacing corrupt-file warnings."""
+    plans, warnings = storage.read_plans_with_warnings()
+    display.render_warnings(warnings)
+    return plans
+
+
 def _read_config() -> dict:
     """read -> parse -> surface values that did not parse."""
     config, warnings = compute.parse_config(
@@ -359,7 +366,7 @@ def _delete_finished_workouts(client, stored: dict | None, run_ids: set) -> list
     failed = []
     deleted = 0
 
-    for plan in planner.finished_plans(storage.read_plans(), today, run_ids):
+    for plan in planner.finished_plans(_load_plans(), today, run_ids):
         try:
             garmin.delete_workout(client, plan["garmin_workout_id"])
             plan["deleted"] = True
@@ -483,7 +490,7 @@ def plan(
 
     activities = _load_activities()
     recs = planner.recommend_defaults(
-        sport, type, activities, storage.read_plans(), date_cls.today()
+        sport, type, activities, _load_plans(), date_cls.today()
     )
     display.render_plan_recommendations(recs)
 
