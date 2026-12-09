@@ -290,6 +290,16 @@ def weekly_volumes(activities: list[dict], through: date | None = None) -> list[
     return series
 
 
+def spark_levels(data: list[float], levels: int) -> list[int]:
+    """Each value as a bar height, 0 to levels - 1, scaled to the series' own
+    range. A flat series sits mid-height for steady volume, on the floor for
+    none at all."""
+    lo, hi = min(data), max(data)
+    if hi == lo:
+        return [levels // 2 if hi else 0] * len(data)
+    return [round((v - lo) / (hi - lo) * (levels - 1)) for v in data]
+
+
 def summarize_by_type(activities: list[dict]) -> list[dict]:
     """One row per type present, alphabetical: {type, count, duration_seconds,
     distance_km}."""

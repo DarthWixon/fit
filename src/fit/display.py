@@ -58,12 +58,8 @@ def render_sparkline(data: list[float], label: str, partial_last: bool = False) 
         return
 
     lo, hi = min(data), max(data)
-    if hi == lo:
-        # A flat line: mid-height for steady volume, the floor for none at all.
-        indices = [len(_SPARK_CHARS) // 2 if hi else 0] * len(data)
-    else:
-        indices = [round((v - lo) / (hi - lo) * (len(_SPARK_CHARS) - 1)) for v in data]
-    spark = "".join(_SPARK_CHARS[i] for i in indices)
+    levels = compute.spark_levels(data, len(_SPARK_CHARS))
+    spark = "".join(_SPARK_CHARS[i] for i in levels)
     if partial_last:
         spark = f"{spark[:-1]}[dim]{spark[-1]}[/dim]"
 
