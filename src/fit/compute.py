@@ -30,6 +30,9 @@ POWER_WINDOWS_S = [(60, "1min"), (300, "5min"), (1200, "20min")]
 SPLIT_DISTANCES_KM = {
     "run": [(5.0, "5k"), (10.0, "10k")],
     "cycle": [
+        # 20k as well as the milestone's whole ~20k ride: without it, a 25k
+        # inside a longer ride could post a faster time than any 20k.
+        (20.0, "20k"),
         (25.0, "25k"),
         (50.0, "50k"),
         (75.0, "75k"),
