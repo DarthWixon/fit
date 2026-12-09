@@ -4,6 +4,7 @@ Always .get() activity fields: older activities lack later additions.
 """
 
 import calendar
+import math
 import re
 from datetime import date, timedelta
 
@@ -658,7 +659,10 @@ def best_pb_per_label(type_pbs: dict) -> dict:
     result = dict(passthrough)
     # Shortest first: milestones and splits are collected separately, so a
     # split-only label (cycling's 25k) would otherwise trail the 100k.
-    for label, candidates in sorted(labels.items(), key=lambda lc: _LABEL_KM[lc[0]]):
+    # A label no table knows any more (a stale pbs.json) sorts last, not fatally.
+    for label, candidates in sorted(
+        labels.items(), key=lambda lc: _LABEL_KM.get(lc[0], math.inf)
+    ):
         value, best_date = min(candidates.values(), key=lambda vd: vd[0])
         result[f"fastest_{label}_seconds"] = value
         result[f"fastest_{label}_date"] = best_date
