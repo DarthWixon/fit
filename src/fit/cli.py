@@ -711,25 +711,29 @@ def _sync(days: int, yes: bool, dry_run: bool) -> list[str]:
 
     client = _login_or_exit()
     scheduled, failed = 0, []
+    # Garmin's failures only, so one bad session doesn't lose the rest; a bug
+    # in fit, building the payload included, still crashes.
+    errors = garmin.api_errors()
     for session in due:
+        label = f"{session['date']} {session['workout_name']}"
         args = training.session_to_build_args(session)
+        built = planner.build_plan(*args, session["date"], session["date"])
         try:
-            built = planner.build_plan(*args, session["date"], session["date"])
             response = garmin.push_workout(client, built["payload"])
             workout_id = response.get("workoutId")
             if workout_id is None:
-                raise ValueError("Garmin returned no workout id")
+                failed.append(f"{label}: Garmin returned no workout id")
+                continue
             placed = garmin.schedule_workout(
                 client, workout_id, planner.parse_schedule_date(session["date"])
             )
-            stored["pushed"].append(
-                training.ledger_entry(
-                    session, workout_id, placed.get("workoutScheduleId")
-                )
-            )
-            scheduled += 1
-        except Exception as exc:  # one bad session must not lose the rest
-            failed.append(f"{session['date']} {session['workout_name']}: {exc}")
+        except errors as exc:
+            failed.append(f"{label}: {exc}")
+            continue
+        stored["pushed"].append(
+            training.ledger_entry(session, workout_id, placed.get("workoutScheduleId"))
+        )
+        scheduled += 1
         # After every session: a crash must never leave the ledger claiming
         # less than what is actually on the calendar.
         storage.write_training_plan(stored)
@@ -764,12 +768,13 @@ def _clear() -> list[str]:
 
     client = _login_or_exit()
     cleared, failed = 0, []
+    errors = garmin.api_errors()  # as _sync: Garmin's failures only
     for entry in pending:
         label = f"{entry['date']} {entry.get('workout_name', '')}"
         try:
             if entry.get("schedule_id") is not None:
                 garmin.unschedule_workout(client, entry["schedule_id"])
-        except Exception as exc:
+        except errors as exc:
             failed.append(f"{label}: {exc}")
             continue
         # Dropped from the ledger, so it re-derives as an ordinary planned
@@ -782,7 +787,7 @@ def _clear() -> list[str]:
         # tracks is worse than a workout left in the library.
         try:
             garmin.delete_workout(client, entry["workout_id"])
-        except Exception as exc:
+        except errors as exc:
             failed.append(
                 f"{label}: off the calendar, but still in the library ({exc})"
             )

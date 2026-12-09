@@ -47,6 +47,7 @@ def test_refresh_re_pushes_what_it_unschedules(tmp_path, monkeypatch):
 
     unscheduled, deleted, pushed = [], [], []
     monkeypatch.setattr(garmin, "login", lambda: object())
+    monkeypatch.setattr(garmin, "api_errors", lambda: (OSError,))
     monkeypatch.setattr(
         garmin, "unschedule_workout", lambda client, sid: unscheduled.append(sid)
     )
