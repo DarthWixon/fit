@@ -194,7 +194,11 @@ sessions assume each one before them goes to plan, capped at the goal; a past
 session shows what its history prescribed then. **Today's session is future
 until it is lifted** (`_judged`): counted as past on the morning, the next
 session repeated its load and every later one fell a step short, and a
-`refresh` before training pushed them so (found 2026-12-09). Every session lifted inside the
+`refresh` before training pushed them so (found 2026-12-09). **A set of no
+reps is not lifted**, and the judgement skips it: the watch leaves one behind
+when sets are reordered or abandoned mid-session, and one at the working weight
+would read as a miss. It stays in the activity file, which keeps the set-for-set
+pairing with Garmin's record intact; PBs and tonnage already ignore it. Every session lifted inside the
 plan's dates is judged, and **a skipped session does not advance**: no record,
 no step. A schedule-based ramp (today's best e1RM plus a step per week) would
 count success twice — every good session raises the base *and* the week count

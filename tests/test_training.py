@@ -327,6 +327,10 @@ def test_a_miss_holds_the_weight_and_the_third_running_resets_it():
     assert next_squat([done]) == 72.5
     assert next_squat([missed, missed]) == 70.0
     assert next_squat([missed, missed, missed]) == 62.5  # 63, loadable
+    # A set of no reps was not lifted: the watch leaves one behind when sets
+    # are reordered, and one at a heavier weight is no miss (seen 2026-12-07).
+    reordered = lifted((0, 0), *[(70, 5)] * 5, (90, 0))
+    assert next_squat([reordered]) == 72.5
 
 
 def test_lifting_in_the_plan_moves_the_next_session():

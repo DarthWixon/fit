@@ -298,10 +298,12 @@ def next_working_weight(
     sessions oldest first ({"sets": [...]}).
 
     A session is judged at its heaviest weight, on what was actually lifted
-    rather than what was prescribed."""
+    rather than what was prescribed. A set of no reps was not lifted: the
+    watch leaves one wherever a set is reordered or skipped mid-session, and
+    one at the working weight would otherwise read as a miss."""
     level, misses, missed_at = start_kg, 0, None
     for session in history:
-        loaded = [s for s in session["sets"] if s.get("weight_kg")]
+        loaded = [s for s in session["sets"] if s.get("weight_kg") and s.get("reps")]
         if not loaded:
             continue
         top = max(s["weight_kg"] for s in loaded)
